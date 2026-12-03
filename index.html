@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>沉浸播放器 · YouTube</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/1.css">
+<link rel="stylesheet" href="css/2.css">
+</head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.6v14.8c0 .8.9 1.3 1.6.9l12-7.4c.6-.4.6-1.4 0-1.8l-12-7.4C7.9 3.3 7 3.8 7 4.6z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect fill="currentColor" x="6" y="4" width="4.2" height="16" rx="1.2"/><rect fill="currentColor" x="13.8" y="4" width="4.2" height="16" rx="1.2"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M11.5 6.2v11.6c0 .7-.8 1.1-1.4.7L2.6 12.7a.9.9 0 0 1 0-1.4l7.5-5.8c.6-.4 1.4 0 1.4.7zm10 0v11.6c0 .7-.8 1.1-1.4.7l-7.5-5.8a.9.9 0 0 1 0-1.4l7.5-5.8c.6-.4 1.4 0 1.4.7z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M12.5 6.2v11.6c0 .7.8 1.1 1.4.7l7.5-5.8a.9.9 0 0 0 0-1.4l-7.5-5.8c-.6-.4-1.4 0-1.4.7zm-10 0v11.6c0 .7.8 1.1 1.4.7l7.5-5.8a.9.9 0 0 0 0-1.4L3.9 5.5c-.6-.4-1.4 0-1.4.7z"/></symbol>
+<symbol id="i-shuf" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7h3.5c3.5 0 5.5 10 9 10H21m0 0-3-3m3 3-3 3M3 17h3.5c1.4 0 2.5-1.5 3.4-3.3M21 7h-5.5c-1.4 0-2.5 1.5-3.4 3.3M21 7l-3-3m3 3-3 3"/></symbol>
+<symbol id="i-rep" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M17 2.5 20.5 6 17 9.5M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5M7 21.5 3.5 18 7 14.5M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5"/></symbol>
+<symbol id="i-vol" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9h3.5L12 5v14l-4.5-4H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9h3.5L12 5v14l-4.5-4H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 9.5 5 5m0-5-5 5"/></symbol>
+<symbol id="i-lyr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v10a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17A1.5 1.5 0 0 1 4 15.5z"/><path fill="currentColor" d="M8.2 8.5h2.6v2.3c0 1.6-.8 2.6-2.3 3l-.4-.8c.7-.3 1-.8 1.1-1.4H8.2zm5 0h2.6v2.3c0 1.6-.8 2.6-2.3 3l-.4-.8c.7-.3 1-.8 1.1-1.4h-1z"/></symbol>
+<symbol id="i-queue" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h11M4 11h11M4 16h7"/><path fill="currentColor" d="M15 14.2v5.6c0 .5.5.7.9.5l4.5-2.8c.4-.2.4-.8 0-1l-4.5-2.8c-.4-.2-.9 0-.9.5z"/></symbol>
+<symbol id="i-stats" viewBox="0 0 24 24"><path fill="currentColor" d="M4 13h3.5v7H4zm6.25-6h3.5v13h-3.5zM16.5 3H20v17h-3.5z"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle fill="currentColor" cx="5" cy="12" r="2"/><circle fill="currentColor" cx="12" cy="12" r="2"/><circle fill="currentColor" cx="19" cy="12" r="2"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m6 14 6-6 6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m6 10 6 6 6-6"/></symbol>
+</svg>
+
+<canvas id="bg" aria-hidden="true"></canvas><div class="shade"></div>
+<header class="top">
+  <div class="brand"><i></i>沉浸播放器<small>YouTube</small></div>
+  <button class="pill" id="addBtn"><svg><use href="#i-add"/></svg>加入歌曲</button>
+  <button class="ib" id="fullBtn" aria-label="全螢幕"><svg><use href="#i-full"/></svg></button>
+</header>
+<div class="banner" id="banner" role="alert"></div>
+
+<main class="app" id="app" data-view="cover">
+  <section class="np" aria-label="正在播放">
+    <div class="vid" id="vid"><div class="ph" id="ph">貼上 YouTube 或 YouTube Music 的連結就能開始播放</div></div>
+    <div class="meta"><div><h1 id="ttl">還沒有歌曲</h1><p id="who">按右上角「加入歌曲」</p></div>
+      <button class="ib" id="moreBtn" aria-label="播放與歌詞設定"><svg><use href="#i-more"/></svg></button></div>
+    <div class="seek"><input type="range" id="pos" min="0" max="1000" value="0" aria-label="播放進度">
+      <div class="times"><span id="cur">0:00</span><span id="left">-0:00</span></div></div>
+    <div class="trans">
+      <button class="ib dim" id="shufBtn" aria-label="隨機播放"><svg><use href="#i-shuf"/></svg></button>
+      <button class="ib mid" id="prevBtn" aria-label="上一首"><svg><use href="#i-prev"/></svg></button>
+      <button class="ib big" id="playBtn" aria-label="播放"><svg><use href="#i-play"/></svg></button>
+      <button class="ib mid" id="nextBtn" aria-label="下一首"><svg><use href="#i-next"/></svg></button>
+      <button class="ib" id="repBtn" aria-label="重複模式"><svg><use href="#i-rep"/></svg></button>
+    </div>
+    <div class="vol"><button class="ib" id="muteBtn" aria-label="靜音"><svg><use href="#i-vol"/></svg></button>
+      <input type="range" id="vol" min="0" max="100" value="80" aria-label="音量"></div>
+    <div class="row">
+      <button class="ib" id="lyrBtn" aria-label="歌詞"><svg><use href="#i-lyr"/></svg></button>
+      <button class="ib" id="queueBtn" aria-label="播放佇列"><svg><use href="#i-queue"/></svg></button>
+      <button class="ib" id="statsBtn" aria-label="聽歌統計"><svg><use href="#i-stats"/></svg></button>
+    </div>
+  </section>
+
+  <section class="ly" id="ly" aria-label="歌詞"><div class="lyin" id="lyin"></div></section>
+</main>
+
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="sheet" id="aSheet" aria-label="加入歌曲">
+  <div class="sh"><h2>加入歌曲</h2><button class="ib" data-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>
+  <h3>貼上連結（一行一個）</h3>
+  <textarea id="links" placeholder="https://music.youtube.com/watch?v=…&#10;https://youtu.be/…&#10;https://music.youtube.com/playlist?list=…"></textarea>
+  <div class="btns"><button class="btn solid" id="playNow">立即播放</button><button class="btn" id="addQ">加到佇列</button></div>
+  <p class="note">歌曲、影片、歌單、專輯連結都可以。在 YouTube Music App 裡按「分享 → 複製連結」再貼過來。</p>
+  <h3>搜尋</h3>
+  <input class="field" id="sq" type="search" placeholder="歌名或歌手" enterkeyhint="search">
+  <div class="btns"><button class="btn" id="sBtn">在這裡搜尋</button><a class="btn" id="ytmLink" href="https://music.youtube.com/" target="_blank" rel="noopener">到 YouTube Music 搜尋</a></div>
+  <ul class="res" id="sRes"></ul>
+  <details id="keyBox"><summary>在這裡搜尋需要 YouTube API 金鑰（選用）</summary>
+    <ol><li>到 Google Cloud Console 建一個專案</li><li>啟用「YouTube Data API v3」</li><li>在「憑證」建立 API 金鑰，並限制只能從你的網址使用</li></ol>
+    <input class="field" id="keyIn" type="password" placeholder="貼上 API 金鑰" autocomplete="off">
+    <div class="btns"><button class="btn" id="keySave">儲存金鑰</button></div>
+    <p class="note">金鑰只存在這台裝置的瀏覽器裡。沒有金鑰也能用：到 YouTube Music 找歌，複製連結貼上即可。</p>
+  </details>
+</aside>
+
+<aside class="sheet" id="qSheet" aria-label="播放佇列">
+  <div class="sh"><h2>播放佇列 <small id="qCount" style="font-size:14px;color:var(--mute);font-weight:500"></small></h2><button class="ib" data-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>
+  <ul class="q" id="qList"></ul>
+  <div class="btns"><button class="btn solid" id="addBtn2">加入歌曲</button><button class="btn" id="clearQ">清空佇列</button></div>
+  <p class="note">佇列會記在這台裝置上，下次打開會從上次的位置繼續。有些影片的上傳者不允許在其他網站播放，遇到時會自動跳下一首。</p>
+</aside>
+
+<aside class="sheet" id="sSheet" aria-label="聽歌統計">
+  <div class="sh"><h2>聽歌統計</h2><button class="ib" data-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>
+  <div id="statsBody"></div>
+  <div class="btns" style="margin-top:22px"><button class="btn" id="clearStats">清除統計</button></div>
+  <p class="note">統計只存在這台裝置的瀏覽器裡。</p>
+</aside>
+
+<aside class="sheet" id="oSheet" aria-label="設定">
+  <div class="sh"><h2>設定</h2><button class="ib" data-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>
+  <h3>播放速度</h3><div class="seg" id="speedSeg"></div>
+  <h3>睡眠定時器 <span id="sleepLeft" style="font-weight:500"></span></h3><div class="seg" id="sleepSeg"></div>
+  <h3>歌詞時間校正（本首）</h3>
+  <div class="stepper"><button class="btn" id="offMinus">提前 0.2 秒</button><output id="offOut">不調整</output><button class="btn" id="offPlus">延後 0.2 秒</button></div>
+  <h3>歌詞字體大小</h3>
+  <div class="stepper"><button class="btn" id="fsMinus" aria-label="縮小歌詞">A−</button><output id="fsOut">標準</output><button class="btn" id="fsPlus" aria-label="放大歌詞">A+</button></div>
+  <h3>翻譯</h3><div class="seg"><button id="trBtn" aria-pressed="true">顯示翻譯行</button></div>
+  <h3>換一份歌詞</h3>
+  <input class="field" id="lq" type="search" placeholder="歌名 歌手" enterkeyhint="search">
+  <div class="btns"><button class="btn" id="lqBtn">搜尋歌詞</button></div>
+  <ul class="res" id="lRes"></ul>
+  <h3>貼上歌詞（本首）</h3>
+  <textarea id="lrcIn" placeholder="[00:12.30]第一句歌詞&#10;[00:12.30]First line translation&#10;[00:16.80]第二句歌詞&#10;&#10;也可以貼沒有時間的純文字歌詞"></textarea>
+  <div class="btns"><button class="btn solid" id="lrcApply">套用到這首歌</button><a class="btn" id="ytOpen" href="#" target="_blank" rel="noopener">在 YouTube 開啟</a></div>
+  <p class="note">歌詞來自 LRCLIB 開放歌詞庫，依影片標題自動配對，配錯時可以在上面換一份。同一個時間點寫兩行，第二行會當成翻譯。</p>
+  <h3>快速鍵</h3>
+  <div class="keys"><kbd>空白鍵</kbd><span>播放 / 暫停</span><kbd>← →</kbd><span>倒退 / 快轉 5 秒</span><kbd>↑ ↓</kbd><span>音量</span><kbd>N  P</kbd><span>下一首 / 上一首</span><kbd>L</kbd><span>顯示 / 隱藏歌詞</span><kbd>F</kbd><span>全螢幕</span></div>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/1.js"></script>
+<script src="js/2.js"></script>
+<script src="js/3.js"></script>
+<script src="js/4.js"></script>
+</body></html>
