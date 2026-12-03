@@ -1,0 +1,50 @@
+.seg button,.btn{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--glass);cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums;text-decoration:none;display:inline-flex;align-items:center}
+.seg button[aria-pressed=true]{background:#fff;color:#111;border-color:#fff;font-weight:700}
+.btn:hover,.seg button:hover{background:rgba(255,255,255,.16)}
+.btn.solid{background:#fff;color:#111;font-weight:700;border-color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper output{min-width:6em;text-align:center;font-variant-numeric:tabular-nums}
+textarea,.field{width:100%;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:#fff;font-size:16px;padding:10px 12px}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:15px;line-height:1.5;resize:vertical}
+.field{min-height:44px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;color:var(--mute)}
+.keys kbd{font:600 13px system-ui;color:#fff;background:var(--glass);border:1px solid var(--line);border-radius:6px;padding:1px 7px;justify-self:start}
+.res{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.res button{width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:8px 10px;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.res button:hover{background:rgba(255,255,255,.1)}
+.res b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res small{grid-column:1;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}
+.res .yt{grid-template-columns:96px minmax(0,1fr)}
+.res .yt img{grid-row:1/3;width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.res .yt small{grid-column:2}
+details{margin-top:12px;font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;min-height:32px}
+details ol{padding-left:1.2em;margin:6px 0}
+@media(max-width:899px){
+  .sheet{top:auto;left:0;right:0;bottom:0;width:auto;max-height:84dvh;border-radius:22px 22px 0 0;transform:translateY(105%)}
+}
+.q{list-style:none;margin:0;padding:0}
+.q li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px;border-radius:12px;cursor:pointer}
+.q li:hover{background:rgba(255,255,255,.08)}
+.q li.cur{background:rgba(255,255,255,.14)}
+.q img{width:72px;aspect-ratio:16/9;border-radius:6px;object-fit:cover;background:rgba(255,255,255,.08)}
+.q b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q small{display:block;color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q .bad b{text-decoration:line-through;opacity:.6}
+.q .ops{display:flex}.q .ops .ib{width:34px;height:34px}.q .ops svg{width:18px;height:18px}
+.big-n{font-size:44px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.big-n small{font-size:18px;font-weight:600;color:var(--mute);margin-left:4px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:120px;margin-top:10px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--mute)}
+.bars span{width:100%;max-width:30px;border-radius:6px 6px 2px 2px;background:rgba(255,255,255,.75);min-height:3px}
+.bars .today span{background:#fff}
+.top5{list-style:none;padding:0;margin:0;counter-reset:n}
+.top5 li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);align-items:center}
+.top5 li::before{counter-increment:n;content:counter(n);font-weight:800;color:var(--mute)}
+.top5 b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.top5 small{color:var(--mute);font-size:13px}
+.top5 em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;white-space:nowrap}
+.toast{position:fixed;z-index:40;left:50%;bottom:28px;transform:translate(-50%,20px);background:rgba(20,20,24,.86);backdrop-filter:blur(20px);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
