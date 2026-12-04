@@ -1,4 +1,9 @@
 /* ---------- 加入歌曲 ---------- */
+let LISTS=null;
+async function preList(list){
+  if(!LISTS){try{const r=await fetch('data/lists.json?t='+Math.floor(Date.now()/36e5));LISTS=r.ok?await r.json():{}}catch(e){LISTS={}}}
+  return LISTS[list]||[];
+}
 async function listIds(list){
   if(prefs.key){
     const ids=[];let tok='';
@@ -11,7 +16,7 @@ async function listIds(list){
     if(ids.length)return ids;
   }
   await ensure(Q[cur]?.id,store.get('pos',0),false).catch(()=>{});
-  if(!ready)return[];
+  if(!ready)return (await preList(list)).map(x=>({...x}));
   const keep=Q[cur]&&yts!==-1?{id:Q[cur].id,t:nowT(),was:playing()}:null;
   let ids=[];listUntil=Infinity;
   for(const index of [0,1,2,4]){
@@ -21,6 +26,7 @@ async function listIds(list){
   }
   if(keep){if(keep.was)player.loadVideoById({videoId:keep.id,startSeconds:keep.t});else player.cueVideoById({videoId:keep.id,startSeconds:keep.t})}
   listUntil=Date.now()+1500;
+  if(!ids.length)return (await preList(list)).map(x=>({...x}));
   return ids.map(id=>({id}));
 }
 let listUntil=0;{const oe=onErr;onErr=function(e){if(Date.now()<listUntil){let v='';try{v=player.getVideoData().video_id}catch(_){}if(!v||v!==Q[cur]?.id)return}return oe.call(this,e)}}
