@@ -22,6 +22,7 @@
 <symbol id="i-stats" viewBox="0 0 24 24"><path fill="currentColor" d="M4 13h3.5v7H4zm6.25-6h3.5v13h-3.5zM16.5 3H20v17h-3.5z"/></symbol>
 <symbol id="i-more" viewBox="0 0 24 24"><circle fill="currentColor" cx="5" cy="12" r="2"/><circle fill="currentColor" cx="12" cy="12" r="2"/><circle fill="currentColor" cx="19" cy="12" r="2"/></symbol>
 <symbol id="i-add" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3.5 6h11M3.5 11h11M3.5 16h6"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M18.5 17V5.5l3 1.5"/><circle fill="currentColor" cx="16" cy="17.2" r="2.8"/></symbol>
 <symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
 <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m6 14 6-6 6 6"/></symbol>
@@ -31,6 +32,7 @@
 <canvas id="bg" aria-hidden="true"></canvas><div class="shade"></div>
 <header class="top">
   <div class="brand"><i></i>沉浸播放器<small>YouTube</small></div>
+  <button class="pill" id="plBtn"><svg><use href="#i-list"/></svg>歌單</button>
   <button class="pill" id="addBtn"><svg><use href="#i-add"/></svg>加入歌曲</button>
   <button class="ib" id="fullBtn" aria-label="全螢幕"><svg><use href="#i-full"/></svg></button>
 </header>
@@ -38,8 +40,8 @@
 
 <main class="app" id="app" data-view="cover">
   <section class="np" aria-label="正在播放">
-    <div class="vid" id="vid"><div class="ph" id="ph">貼上 YouTube 或 YouTube Music 的連結就能開始播放</div></div>
-    <div class="meta"><div><h1 id="ttl">還沒有歌曲</h1><p id="who">按右上角「加入歌曲」</p></div>
+    <div class="vid" id="vid"><div class="ph" id="ph">點右上角「歌單」，或貼上 YouTube Music 連結就能開始播放</div></div>
+    <div class="meta"><div><h1 id="ttl">還沒有歌曲</h1><p id="who">點右上角「歌單」挑一個開始聽</p></div>
       <button class="ib" id="moreBtn" aria-label="播放與歌詞設定"><svg><use href="#i-more"/></svg></button></div>
     <div class="seek"><input type="range" id="pos" min="0" max="1000" value="0" aria-label="播放進度">
       <div class="times"><span id="cur">0:00</span><span id="left">-0:00</span></div></div>
@@ -83,10 +85,17 @@
   </details>
 </aside>
 
+<aside class="sheet" id="pSheet" aria-label="歌單">
+  <div class="sh"><h2>歌單</h2><button class="ib" data-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>
+  <div class="seg pltabs" id="plTabs" role="group" aria-label="歌單分類"></div>
+  <ul class="pl" id="plList"></ul>
+  <p class="note">點歌單會換成整個歌單，從第一首開始播；按 ＋ 會加到目前佇列後面。排行榜會定期更新，每次打開都抓最新的版本。</p>
+</aside>
+
 <aside class="sheet" id="qSheet" aria-label="播放佇列">
   <div class="sh"><h2>播放佇列 <small id="qCount" style="font-size:14px;color:var(--mute);font-weight:500"></small></h2><button class="ib" data-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>
   <ul class="q" id="qList"></ul>
-  <div class="btns"><button class="btn solid" id="addBtn2">加入歌曲</button><button class="btn" id="clearQ">清空佇列</button></div>
+  <div class="btns"><button class="btn solid" id="addBtn2">加入歌曲</button><button class="btn" id="plBtn2">瀏覽歌單</button><button class="btn" id="clearQ">清空佇列</button></div>
   <p class="note">佇列會記在這台裝置上，下次打開會從上次的位置繼續。有些影片的上傳者不允許在其他網站播放，遇到時會自動跳下一首。</p>
 </aside>
 
@@ -124,4 +133,5 @@
 <script src="js/2.js"></script>
 <script src="js/3.js"></script>
 <script src="js/4.js"></script>
+<script src="js/5.js"></script>
 </body></html>
