@@ -49,7 +49,7 @@ function api(){
 function makePlayer(id,start,autoplay){
   return api().then(()=>new Promise(res=>{
     $('#ph')?.remove();const d=document.createElement('div');d.id='yt';$('#vid').appendChild(d);
-    player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,controls:0,rel:0,iv_load_policy:3,disablekb:1,fs:0,start:Math.floor(start||0),autoplay:autoplay?1:0,origin:location.origin},
+    player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,controls:prefs.pip?1:0,rel:0,iv_load_policy:3,disablekb:1,fs:prefs.pip?1:0,start:Math.floor(start||0),autoplay:autoplay?1:0,origin:location.origin},
       events:{onReady:()=>{ready=true;player.setVolume(prefs.vol);if(prefs.rate!==1)player.setPlaybackRate(prefs.rate);if(autoplay)player.playVideo();res()},onStateChange:onState,onError:onErr}});
   }));
 }
@@ -131,4 +131,3 @@ async function fillTitles(){
   }
   titling=false;saveQ();renderQueue();
 }
-
