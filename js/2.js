@@ -87,23 +87,27 @@ function parseLRC(src){
 }
 
 /* ---------- 自動找歌詞（LRCLIB） ---------- */
-const NOISE=/\b(official|music\s*video|video|mv|m\/v|lyrics?|lyric\s*video|audio|hd|4k|hq|live|visualizer|performance|ver\.?|version|full|remaster(ed)?)\b|官方|完整版|高畫質|動態歌詞|歌詞版|字幕|中字|首播|預告|[|｜]/gi;
+const NOISE=/\b(official|music\s*video|video|mv|m\/v|lyrics?|lyric\s*video|audio|hd|4k|hq|live|visualizer|performance|ver\.?|version|full|remaster(ed)?)\b|官方|完整版|高畫質|動態歌詞|歌詞版|字幕|中字|首播|預告|[|｜♪♫]/gi;
 function queries(title,author){
   const a=String(author||'').replace(/\s*-\s*Topic$/i,'').replace(/\s*(VEVO|Official|官方頻道|官方)\s*$/i,'').trim();
   const clean=s=>s.replace(NOISE,' ').replace(/\s+(feat\.?|ft\.?)\s.*$/i,'').replace(/\s+/g,' ').replace(/^[\s\-–—:：]+|[\s\-–—:：]+$/g,'').trim();
+  const strip=s=>s.replace(/[(（][^)）]*(?:[)）]|$)/g,' ');
   const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const inner=(title.match(/[【《「『]([^】》」』]+)[】》」』]/)||[])[1];
-  let base=clean(title.replace(/[【\[(（《「『][^】\])）》」』]*[】\])）》」』]/g,' ')),artist=a;
-  const sp=base.split(/\s+[-–—－]\s+/);
-  if(sp.length>1){artist=sp[0].trim();base=sp.slice(1).join(' ')}
+  const BR=/[【\[(（《「『〈][^】\])）》」』〉]*[】\])）》」』〉]/g;
+  const bm=[...title.matchAll(/[【《「『〈]([^】》」』〉]+)[】》」』〉]|(?:^|\s)['‘"“]([^'’"”]+)['’"”]/g)].find(m=>clean(strip(m[1]||m[2])));
+  const inner=bm&&clean(strip(bm[1]||bm[2])),di=title.search(/\s[-–—－]\s/);
+  let base=clean(title.replace(BR,' ')),artist=a;
+  if(inner&&(di<0||bm.index<di)){artist=clean(strip(title.slice(0,bm.index)).replace(BR,' '))||a;base=inner}
+  else{const sp=base.split(/\s+[-–—－]\s+/);if(sp.length>1){artist=sp[0].trim();base=sp.slice(1).join(' ')}}
   if(a&&base.toLowerCase().includes(a.toLowerCase()))base=clean(base.replace(new RegExp(reEsc(a),'i'),' '));
   if(base&&a&&a.toLowerCase().includes(base.toLowerCase()))base='';
-  if(!base&&inner)base=clean(inner);
+  if(!base&&inner)base=inner;
   const cjk=s=>s.split(/\s+/).filter(t=>hasCJK.test(t)).join(' ');
   const tC=cjk(base)||base,aC=cjk(artist)||artist;
   const out=[{track:base,artist:aC},{q:(tC+' '+aC).trim()},{track:base},{track:tC}];
   const seen=new Set();return out.filter(x=>{const k=JSON.stringify(x);if(seen.has(k)||!(x.track||x.q))return false;seen.add(k);return true}).slice(0,4);
 }
+const nz=s=>String(s||'').toLowerCase().replace(/[(（][^)）]*[)）]/g,'').replace(/[\s\p{P}\p{S}]/gu,'');
 function best(arr,dur){
   const c=arr.filter(x=>x.syncedLyrics||x.plainLyrics||x.instrumental);if(!c.length)return null;
   const sc=x=>(x.syncedLyrics?0:60)+(x.instrumental?30:0)+(dur&&x.duration?Math.abs(x.duration-dur):10);
@@ -125,8 +129,9 @@ async function loadLyrics(it){
   lyrBusy=id;renderLyr(null,'正在找歌詞…');
   let dur=0;const gd=()=>{try{if(ready&&player.getVideoData().video_id===id)dur=player.getDuration()||0}catch(e){}};gd();
   for(let k=0;k<15&&!dur&&makeP;k++){await new Promise(r=>setTimeout(r,200));gd()}
-  let found=null,fq=null;
-  try{for(const q of queries(it.title,it.author)){const arr=await lrclib(q);const f=best(arr,dur);if(f&&!(dur&&f.duration&&Math.abs(f.duration-dur)>20)){found=f;fq=q;break}}}catch(e){}
+  let found=null,fq=null;const qs=queries(it.title,it.author),T=nz(it.title),ref=nz(qs[0]?.track);
+  const rel=x=>{const n=nz(x.trackName);return n&&(n===ref||n.length>1&&(T.includes(n)||ref&&(n.includes(ref)||ref.includes(n))))};
+  try{for(const q of qs){const arr=await lrclib(q);const f=best(arr.filter(rel),dur);if(f&&!(dur&&f.duration&&Math.abs(f.duration-dur)>20)){found=f;fq=q;break}}}catch(e){}
   if(lyrBusy===id)lyrBusy=null;if(Q[cur]?.id!==id)return;lyrFor=id;
   const rec=found?(found.instrumental&&!found.syncedLyrics&&!found.plainLyrics?{inst:true}:{lrc:found.syncedLyrics||found.plainLyrics,src:`LRCLIB · ${found.trackName} — ${found.artistName}`,...(dur&&Math.abs(found.duration-dur)<=4&&(fq.artist||fq.q)?{tn:found.trackName,an:found.artistName}:{})}):{none:true,at:Date.now()};
   lyrCache[id]=rec;saveLyr();applyLyr(it,rec);
@@ -138,4 +143,3 @@ function applyLyr(it,rec){
   if(rec.none)return renderLyr(null,'找不到這首的歌詞',true);
   it.lyrics=parseLRC(rec.lrc);renderLyr(it.lyrics);
 }
-
