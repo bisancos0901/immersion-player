@@ -12,8 +12,8 @@
 <title>沉浸播放器 · YouTube</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/1.css?v=6">
-<link rel="stylesheet" href="css/2.css?v=6">
+<link rel="stylesheet" href="css/1.css?v=7">
+<link rel="stylesheet" href="css/2.css?v=7">
 </head><body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -82,15 +82,9 @@
   <div class="btns"><button class="btn solid" id="playNow">立即播放</button><button class="btn" id="addQ">加到佇列</button></div>
   <p class="note">歌曲、影片、歌單、專輯連結都可以。在 YouTube Music App 裡按「分享 → 複製連結」再貼過來。</p>
   <h3>搜尋</h3>
-  <input class="field" id="sq" type="search" placeholder="歌名或歌手" enterkeyhint="search">
-  <div class="btns"><button class="btn" id="sBtn">在這裡搜尋</button><a class="btn" id="ytmLink" href="https://music.youtube.com/" target="_blank" rel="noopener">到 YouTube Music 搜尋</a></div>
+  <input class="field" id="sq" type="search" placeholder="歌手或歌名，例如：周杰倫" enterkeyhint="search">
+  <div class="btns"><button class="btn solid" id="sBtn">搜尋</button><a class="btn" id="ytmLink" href="https://music.youtube.com/" target="_blank" rel="noopener">到 YouTube Music 搜尋</a></div>
   <ul class="res" id="sRes"></ul>
-  <details id="keyBox"><summary>在這裡搜尋需要 YouTube API 金鑰（選用）</summary>
-    <ol><li>到 Google Cloud Console 建一個專案</li><li>啟用「YouTube Data API v3」</li><li>在「憑證」建立 API 金鑰，並限制只能從你的網址使用</li></ol>
-    <input class="field" id="keyIn" type="password" placeholder="貼上 API 金鑰" autocomplete="off">
-    <div class="btns"><button class="btn" id="keySave">儲存金鑰</button></div>
-    <p class="note">金鑰只存在這台裝置的瀏覽器裡。沒有金鑰也能用：到 YouTube Music 找歌，複製連結貼上即可。</p>
-  </details>
 </aside>
 
 <aside class="sheet" id="pSheet" aria-label="歌單">
@@ -137,10 +131,11 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/1.js?v=6"></script>
-<script src="js/2.js?v=6"></script>
-<script src="js/3.js?v=6"></script>
-<script src="js/4.js?v=6"></script>
-<script src="js/5.js?v=6"></script>
+<script src="js/key.js?v=7"></script>
+<script src="js/1.js?v=7"></script>
+<script src="js/2.js?v=7"></script>
+<script src="js/3.js?v=7"></script>
+<script src="js/4.js?v=7"></script>
+<script src="js/5.js?v=7"></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
