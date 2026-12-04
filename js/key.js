@@ -1,3 +1,4 @@
 window.YTKEY=`
-把這一行換成金鑰
+AIzaSyCBqG6VFh0kMA1B4IGFjPhW0ZFQGJh3SJY
+
 `.trim();
