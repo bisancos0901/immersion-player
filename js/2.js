@@ -1,3 +1,4 @@
+const KEY=()=>prefs.key||(/^AIza/.test(window.YTKEY||'')?window.YTKEY:'');
 /* ---------- 加入歌曲 ---------- */
 let LISTS=null;
 async function preList(list){
@@ -5,10 +6,10 @@ async function preList(list){
   return LISTS[list]||[];
 }
 async function listIds(list){
-  if(prefs.key){
+  if(KEY()){
     const ids=[];let tok='';
     for(let p=0;p<4;p++){
-      const r=await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(list)}&key=${encodeURIComponent(prefs.key)}${tok?'&pageToken='+tok:''}`);
+      const r=await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(list)}&key=${encodeURIComponent(KEY())}${tok?'&pageToken='+tok:''}`);
       if(!r.ok)break;const j=await r.json();
       for(const x of j.items||[]){const id=x.snippet?.resourceId?.videoId;if(id)ids.push({id,title:x.snippet.title,author:(x.snippet.videoOwnerChannelTitle||'').replace(/\s*-\s*Topic$/,'')})}
       tok=j.nextPageToken;if(!tok)break;
@@ -50,17 +51,17 @@ $('#addQ').onclick=()=>{const v=$('#links').value;$('#links').value='';closeS();
 $('#sq').addEventListener('input',()=>{$('#ytmLink').href='https://music.youtube.com/search?q='+encodeURIComponent($('#sq').value.trim())});
 async function ytSearch(){
   const q=$('#sq').value.trim();if(!q)return toast('先輸入歌名或歌手');
-  if(!prefs.key){$('#keyBox').open=true;return toast('需要 API 金鑰，或改用「到 YouTube Music 搜尋」')}
+  if(!KEY())return toast('搜尋暫時無法使用，請改用「到 YouTube Music 搜尋」')
   $('#sRes').innerHTML='<li class="note">搜尋中…</li>';
-  try{const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=15&q=${encodeURIComponent(q)}&key=${encodeURIComponent(prefs.key)}`);
+  try{const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=15&q=${encodeURIComponent(q)}&key=${encodeURIComponent(KEY())}`);
     const j=await r.json();if(!r.ok)throw new Error(j.error?.message||r.status);
     const items=(j.items||[]).map(x=>({id:x.id.videoId,title:decodeHTML(x.snippet.title),author:decodeHTML(x.snippet.channelTitle).replace(/\s*-\s*Topic$/,'')}));
     $('#sRes').innerHTML=items.length?items.map((x,i)=>`<li><button class="yt" data-i="${i}"><img src="${thumb(x.id)}" alt="" loading="lazy"><b>${esc(x.title)}</b><small>${esc(x.author)} · 點一下加入佇列</small></button></li>`).join(''):'<li class="note">找不到結果</li>';
     $('#sRes').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=items[+b.dataset.i];const was=Q.length;Q.push({...x});saveQ();renderQueue();if(!was)load(0,true);toast('已加入：'+x.title)};
-  }catch(err){$('#sRes').innerHTML=`<li class="note">搜尋失敗：${esc(err.message)}。請確認金鑰正確，而且有啟用 YouTube Data API v3。</li>`}
+  }catch(err){$('#sRes').innerHTML=`<li class="note">搜尋失敗：${esc(err.message)}。可以稍後再試，或改用「到 YouTube Music 搜尋」。</li>`}
 }
 $('#sBtn').onclick=ytSearch;$('#sq').addEventListener('keydown',e=>{if(e.key==='Enter')ytSearch()});
-$('#keySave').onclick=()=>{prefs.key=$('#keyIn').value.trim();savePrefs();$('#keyIn').value='';toast(prefs.key?'已儲存金鑰':'已移除金鑰')};
+if($('#keySave'))$('#keySave').onclick=()=>{prefs.key=$('#keyIn').value.trim();savePrefs();$('#keyIn').value='';toast(prefs.key?'已儲存金鑰':'已移除金鑰')};
 
 /* ---------- 歌詞解析 ---------- */
 const CJK='\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uac00-\\ud7af';
