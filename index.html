@@ -1,11 +1,19 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="沉浸播放器">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>沉浸播放器 · YouTube</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/1.css?v=4">
-<link rel="stylesheet" href="css/2.css?v=4">
+<link rel="stylesheet" href="css/1.css?v=5">
+<link rel="stylesheet" href="css/2.css?v=5">
 </head><body>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -129,9 +137,10 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="js/1.js?v=4"></script>
-<script src="js/2.js?v=4"></script>
-<script src="js/3.js?v=4"></script>
-<script src="js/4.js?v=4"></script>
-<script src="js/5.js?v=4"></script>
+<script src="js/1.js?v=5"></script>
+<script src="js/2.js?v=5"></script>
+<script src="js/3.js?v=5"></script>
+<script src="js/4.js?v=5"></script>
+<script src="js/5.js?v=5"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body></html>
