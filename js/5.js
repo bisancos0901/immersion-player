@@ -64,3 +64,41 @@ function tick(){const L=$('#slLeft');b.style.color=sleep?'#ffd77a':'';
   const left=(sleep-Date.now())/1000;L.textContent=left>=60?Math.ceil(left/60)+'分':Math.max(0,Math.ceil(left))+'秒';
   if(left<=30&&ready){try{if(fadeBase==null)fadeBase=player.getVolume();player.setVolume(Math.round(fadeBase*Math.max(0,left)/30))}catch(e){}}}
 setInterval(tick,500);}
+
+/* ---------- 封面 / MV 切換 ---------- */
+{const st=document.createElement('style');st.textContent=`
+.cov{position:absolute;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:5%;z-index:2;overflow:hidden;background:#000}
+.cov::before{content:"";position:absolute;inset:-30px;background:var(--bg) center/cover no-repeat;filter:blur(26px) brightness(.5)}
+.cov img{position:relative;height:84%;aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.65)}
+.vid.covermode .cov{display:flex}
+.vid.covermode iframe,.vid.covermode #yt{inset:auto!important;right:3%!important;bottom:5%!important;width:38%!important;height:38%!important;z-index:3;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.covbtn{position:absolute;top:10px;right:10px;z-index:4;font:700 13px/1 inherit;padding:8px 13px;border-radius:99px;border:0;background:rgba(0,0,0,.55);color:#fff;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);cursor:pointer}`;
+document.head.appendChild(st);
+const vid=$('#vid'),cv=document.createElement('div');cv.className='cov';cv.innerHTML='<img alt="專輯封面">';vid.appendChild(cv);
+const img=cv.querySelector('img'),tb=document.createElement('button');tb.className='covbtn';vid.appendChild(tb);
+let mode=prefs.pip?'mv':store.get('vmode','cover');
+const apply=()=>{vid.classList.toggle('covermode',mode==='cover');tb.textContent=mode==='cover'?'看 MV':'看封面';tb.setAttribute('aria-label',mode==='cover'?'切換成 MV 畫面':'切換成封面畫面')};
+tb.onclick=e=>{e.stopPropagation();mode=mode==='cover'?'mv':'cover';store.set('vmode',mode);apply()};
+const artC=store.get('art',{});let artFor='';
+async function art(it){
+  if(artC[it.id]!==undefined)return artC[it.id];let url='';
+  try{const q=queries(it.title||'',it.author||'')[0]||{},n=nz(q.track);
+    const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:[q.track,q.artist].filter(Boolean).join(' ')||it.title,entity:'song',limit:'8',country:'TW'}));
+    const j=await r.json();const hit=n&&(j.results||[]).find(x=>{const t=nz(x.trackName);return t&&(t.includes(n)||n.includes(t))});
+    if(hit&&hit.artworkUrl100)url=hit.artworkUrl100.replace(/\/\d+x\d+bb\./,'/600x600bb.');
+  }catch(e){return ''}
+  artC[it.id]=url;const k=Object.keys(artC);if(k.length>400)delete artC[k[0]];store.set('art',artC);return url;
+}
+const show=u=>{img.src=u;cv.style.setProperty('--bg',`url("${u}")`)};
+async function upd(){const it=Q[cur];if(!it)return;const key=it.id+'|'+(it.title||'');if(key===artFor)return;artFor=key;
+  show(thumb(it.id,'hqdefault'));if(!it.title)return;const u=await art(it);if(u&&Q[cur]===it)show(u)}
+setInterval(upd,800);apply();}
+
+/* ---------- 子母畫面（背景小視窗） ---------- */
+{const b=document.createElement('button');b.className='ib';b.id='pipBtn';b.setAttribute('aria-label','子母畫面');
+b.innerHTML='<svg viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="12" y="11.5" width="7.5" height="6" rx="1" fill="currentColor"/></svg>';
+$('.row').appendChild(b);const paint=()=>{b.style.color=prefs.pip?'#ffd77a':''};paint();
+b.onclick=()=>{prefs.pip=!prefs.pip;savePrefs();paint();
+  try{store.set('pos',nowT())}catch(e){}
+  toast(prefs.pip?'已開啟子母畫面：播 MV 時點影片右下角的全螢幕，再往上滑回主畫面就會變小視窗繼續播':'已關閉子母畫面');
+  setTimeout(()=>location.reload(),prefs.pip?3500:1200)};}
