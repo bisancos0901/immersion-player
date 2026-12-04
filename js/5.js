@@ -49,4 +49,4 @@ $('#plList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;cons
 $('#plBtn').onclick=()=>{renderPl();openS('pSheet')};
 $('#plBtn2').onclick=()=>{renderPl();openS('pSheet')};
 {const re=resetEmpty;resetEmpty=function(){re();prefs.pl='';savePrefs();$('#who').textContent='點右上角「歌單」挑一個開始聽'}}
-if(!Q.length){$('#who').textContent='正在幫你載入華語排行榜…';renderLyr(null,'正在載入歌曲…');setTimeout(()=>{if(!Q.length)playList(PLS[0].lists[0],true,false)},300)}
+if(!Q.length){$('#who').textContent='正在幫你載入華語排行榜…';renderLyr(null,'正在載入歌曲…');setTimeout(async()=>{if(Q.length)return;const p=PLS[0].lists[0],pre=await preList(p.id);if(Q.length)return;if(pre.length){pre.forEach(x=>Q.push({...x}));prefs.pl=p.id;savePrefs();saveQ();renderQueue();load(0,false);toast(`已載入「${p.n}」${pre.length} 首，按播放就能聽`)}else playList(p,true,false)},300)}
