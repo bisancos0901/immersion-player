@@ -23,7 +23,7 @@ async function listIds(list){
   listUntil=Date.now()+1500;
   return ids.map(id=>({id}));
 }
-let listUntil=0;{const oe=onErr;onErr=function(e){if(Date.now()<listUntil)return;return oe.call(this,e)}}
+let listUntil=0;{const oe=onErr;onErr=function(e){if(Date.now()<listUntil){let v='';try{v=player.getVideoData().video_id}catch(_){}if(!v||v!==Q[cur]?.id)return}return oe.call(this,e)}}
 async function addItems(items,now){
   if(!items.length){toast('看不懂這些連結，請貼 YouTube 或 YouTube Music 的網址');return}
   const before=Q.length;let first=null;
