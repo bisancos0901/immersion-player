@@ -13,11 +13,17 @@ async function listIds(list){
   await ensure(Q[cur]?.id,store.get('pos',0),false).catch(()=>{});
   if(!ready)return[];
   const keep=Q[cur]&&yts!==-1?{id:Q[cur].id,t:nowT(),was:playing()}:null;
-  player.cuePlaylist({list,listType:'playlist',index:0});
-  const ids=await new Promise(res=>{let n=0;const iv=setInterval(()=>{const a=player.getPlaylist&&player.getPlaylist();if(a&&a.length||++n>40){clearInterval(iv);res(a||[])}},200)});
+  let ids=[];listUntil=Infinity;
+  for(const index of [0,1,2,4]){
+    player.cuePlaylist({list,listType:'playlist',index});
+    ids=await new Promise(res=>{let n=0;const iv=setInterval(()=>{const a=player.getPlaylist&&player.getPlaylist();if(a&&a.length||++n>(index?15:30)){clearInterval(iv);res(a||[])}},200)});
+    if(ids.length)break;
+  }
   if(keep){if(keep.was)player.loadVideoById({videoId:keep.id,startSeconds:keep.t});else player.cueVideoById({videoId:keep.id,startSeconds:keep.t})}
+  listUntil=Date.now()+1500;
   return ids.map(id=>({id}));
 }
+let listUntil=0;{const oe=onErr;onErr=function(e){if(Date.now()<listUntil)return;return oe.call(this,e)}}
 async function addItems(items,now){
   if(!items.length){toast('看不懂這些連結，請貼 YouTube 或 YouTube Music 的網址');return}
   const before=Q.length;let first=null;
