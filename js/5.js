@@ -50,3 +50,17 @@ $('#plBtn').onclick=()=>{renderPl();openS('pSheet')};
 $('#plBtn2').onclick=()=>{renderPl();openS('pSheet')};
 {const re=resetEmpty;resetEmpty=function(){re();prefs.pl='';savePrefs();$('#who').textContent='點右上角「歌單」挑一個開始聽'}}
 if(!Q.length){$('#who').textContent='正在幫你載入華語排行榜…';renderLyr(null,'正在載入歌曲…');setTimeout(async()=>{if(Q.length)return;const p=PLS[0].lists[0],pre=await preList(p.id);if(Q.length)return;if(pre.length){pre.forEach(x=>Q.push({...x}));prefs.pl=p.id;savePrefs();saveQ();renderQueue();load(0,false);toast(`已載入「${p.n}」${pre.length} 首，按播放就能聽`)}else playList(p,true,false)},300)}
+
+/* ---------- 舒眠倒數 ---------- */
+{const SL=[0,15,30,45,60,90,'end'];
+const b=document.createElement('button');b.className='ib';b.id='slBtn';b.setAttribute('aria-label','舒眠倒數');
+b.innerHTML='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg><span class="badge" id="slLeft" hidden></span>';
+$('.row').appendChild(b);
+b.onclick=()=>{const i=SL.indexOf(sleep?sleepPick:0);const v=SL[(i+1)%SL.length];sleepPick=v;setSleep(v);tick();toast(!v?'舒眠倒數已關閉':v==='end'?'舒眠倒數：這首歌結束後停止':`舒眠倒數：${v} 分鐘後慢慢停止`)};
+let fadeBase=null;
+function tick(){const L=$('#slLeft');b.style.color=sleep?'#ffd77a':'';
+  if(!sleep){L.hidden=true;if(fadeBase!=null){try{player.setVolume(fadeBase)}catch(e){}fadeBase=null}return}
+  L.hidden=false;if(sleep==='end'){L.textContent='本首';return}
+  const left=(sleep-Date.now())/1000;L.textContent=left>=60?Math.ceil(left/60)+'分':Math.max(0,Math.ceil(left))+'秒';
+  if(left<=30&&ready){try{if(fadeBase==null)fadeBase=player.getVolume();player.setVolume(Math.round(fadeBase*Math.max(0,left)/30))}catch(e){}}}
+setInterval(tick,500);}
