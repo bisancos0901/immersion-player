@@ -29,7 +29,7 @@ function renderPl(){
   $('#plTabs').innerHTML=PLS.map(c=>`<button data-k="${c.k}" aria-pressed="${c.k===k}">${c.n}</button>`).join('');
   $('#plList').innerHTML=cat.lists.map(p=>{const on=Q.length&&prefs.pl===p.id;return `<li class="${on?'on':''}"><button class="pl-main" data-id="${p.id}" data-op="play"><i style="background:linear-gradient(135deg,hsl(${p.h[0]} 75% 58%),hsl(${p.h[1]} 70% 38%))">${esc(p.b)}</i><span><b>${esc(p.n)}</b><small>${on?'正在聽 · ':''}${esc(p.d)}</small></span></button><button class="ib pl-add" data-id="${p.id}" data-op="add" aria-label="把「${esc(p.n)}」加到佇列"><svg><use href="#i-add"/></svg></button></li>`}).join('');
 }
-async function playList(p,replace){
+async function playList(p,replace,auto=true){
   if(plBusy)return toast('歌單還在讀取，請稍等');
   plBusy=true;closeS();toast(`讀取「${p.n}」…`);
   try{
@@ -40,8 +40,8 @@ async function playList(p,replace){
     const start=Q.length;Q.push(...items);
     if(replace||!was){prefs.pl=p.id;savePrefs()}
     saveQ();renderQueue();fillTitles();
-    if(replace||!was)load(start,true);
-    toast(replace||!was?`開始播放「${p.n}」，共 ${items.length} 首`:`已把「${p.n}」${items.length} 首加到佇列`);
+    if(replace||!was)load(start,auto);
+    toast(!auto?`已載入「${p.n}」${items.length} 首，按播放就能聽`:replace||!was?`開始播放「${p.n}」，共 ${items.length} 首`:`已把「${p.n}」${items.length} 首加到佇列`);
   }finally{plBusy=false}
 }
 $('#plTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;prefs.plTab=b.dataset.k;savePrefs();renderPl()};
@@ -49,4 +49,4 @@ $('#plList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;cons
 $('#plBtn').onclick=()=>{renderPl();openS('pSheet')};
 $('#plBtn2').onclick=()=>{renderPl();openS('pSheet')};
 {const re=resetEmpty;resetEmpty=function(){re();prefs.pl='';savePrefs();$('#who').textContent='點右上角「歌單」挑一個開始聽'}}
-if(!Q.length){$('#who').textContent='點右上角「歌單」挑一個開始聽';renderLyr(null,'點右上角「歌單」，挑一個排行榜開始聽')}
+if(!Q.length){$('#who').textContent='正在幫你載入華語排行榜…';renderLyr(null,'正在載入歌曲…');setTimeout(()=>{if(!Q.length)playList(PLS[0].lists[0],true,false)},300)}
