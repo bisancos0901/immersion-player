@@ -130,8 +130,10 @@ async function lrclib(params){
   const r=await fetch(u);if(!r.ok)return[];return r.json();
 }
 let lyrFor=null,lyrBusy=null,lyrSrc='';
-const lyrCache=store.get('lyr',{});
-const saveLyr=()=>{const k=Object.keys(lyrCache);if(k.length>300)k.slice(0,k.length-300).forEach(x=>delete lyrCache[x]);store.set('lyr',lyrCache)};
+const lyrCache=store.get('lyr2',{});
+const saveLyr=()=>{const k=Object.keys(lyrCache);if(k.length>300)k.slice(0,k.length-300).forEach(x=>delete lyrCache[x]);store.set('lyr2',lyrCache)};
+const sameSong=(it,tn)=>{const n=nz(tn),T=nz(it.title);return !!n&&(!T||T.includes(n))};
+{let fix=false;for(const it of Q)if(it.st&&!sameSong(it,it.st)){delete it.st;delete it.sa;delete it.lyrics;fix=true}if(fix)saveQ()}
 async function loadLyrics(it){
   const id=it.id;
   const c=lyrCache[id];
@@ -150,7 +152,7 @@ async function loadLyrics(it){
 }
 function applyLyr(it,rec){
   lyrSrc=rec.src||'';
-  if(rec.tn&&(it.st!==rec.tn||it.sa!==rec.an)){it.st=rec.tn;it.sa=rec.an;saveQ();renderQueue();if(it===Q[cur]){$('#ttl').textContent=it.st;$('#who').textContent=it.sa}}
+  if(rec.tn&&sameSong(it,rec.tn)&&(it.st!==rec.tn||it.sa!==rec.an)){it.st=rec.tn;it.sa=rec.an;saveQ();renderQueue();if(it===Q[cur]){$('#ttl').textContent=it.st;$('#who').textContent=it.sa}}
   if(rec.inst)return renderLyr(null,'純音樂，沒有歌詞');
   if(rec.none)return renderLyr(null,'找不到這首的歌詞',true);
   it.lyrics=parseLRC(rec.lrc);renderLyr(it.lyrics);
