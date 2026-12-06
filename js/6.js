@@ -38,7 +38,7 @@ $('#tgtSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   target=b.dataset.t;store.set('mineTgt',target);renderTgt()};
 const make=()=>{const m=newList($('#tgtName').value);if(!m)return;$('#tgtName').value='';$('#tgtNew').hidden=true;target=m.id;store.set('mineTgt',target);renderTgt()};
 $('#tgtMake').onclick=make;$('#tgtName').addEventListener('keydown',e=>{if(e.key==='Enter')make()});
-aS.addEventListener('click',async e=>{const m=byId(target);if(!m)return;
+document.addEventListener('click',async e=>{const m=byId(target);if(!m)return;
   const r=e.target.closest('#sRes button.yt');
   if(r){e.stopPropagation();e.preventDefault();const id=(r.querySelector('img')?.src.match(/\/vi\/([\w-]{11})\//)||[])[1];
     addTo(m,[{id,title:r.querySelector('b')?.textContent||'',author:(r.querySelector('small')?.textContent||'').replace(/\s*·.*$/,'')}]);return}
@@ -47,7 +47,7 @@ aS.addEventListener('click',async e=>{const m=byId(target);if(!m)return;
 },true);
 const obs=new MutationObserver(()=>{if(byId(target))$('#sRes').querySelectorAll('small').forEach(s=>{s.textContent=s.textContent.replace('點一下加入佇列','點一下加到「'+byId(target).n+'」')})});
 obs.observe($('#sRes'),{childList:true});
-const oOpen=openS;openS=function(id){if(id==='aSheet')renderTgt();return oOpen.apply(this,arguments)};
+const oOpen=openS;openS=function(id){if(id==='aSheet'||id==='srSheet')renderTgt();return oOpen.apply(this,arguments)};
 
 /* 歌單：我的歌單分頁 */
 let openList=null;
