@@ -7,7 +7,7 @@ const HAN=/[一-鿿]/,KANA=/[぀-ヿ]/,HANGUL=/[가-힯]/,
 const SP={
  'NEW:zh':{q:['官方MV','MV 新歌 華語','完整版MV'],region:'TW',lang:'zh-Hant',days:21,ok:(t,a)=>HAN.test(t+a)&&!KANA.test(t)&&!HANGUL.test(t+a)},
  'MIX:zh':{q:['KKBOX 華語 排行 合輯','24小時 華語 歌單','經典 華語 金曲 合輯'],region:'TW',lang:'zh-Hant',days:90,mix:1,ok:(t,a)=>HAN.test(t+a)&&!KANA.test(t)&&!HANGUL.test(t+a)},
- 'MIX:intl':{q:['top hits playlist 2026','best pop songs mix','1 hour music playlist'],region:'US',lang:'en',days:90,mix:1,ok:(t,a)=>!HAN.test(t+a)&&!KANA.test(t+a)&&!HANGUL.test(t+a)&&!SA.test(t+a)&&!/[؀-ۿऀ-ॿ]/.test(t)},
+ 'MIX:intl':{q:['top english pop hits playlist','best pop songs 2026 playlist','top hits 2026 english songs'],region:'US',lang:'en',days:90,mix:1,ok:(t,a)=>!HAN.test(t+a)&&!KANA.test(t+a)&&!HANGUL.test(t+a)&&!SA.test(t+a)&&!/[؀-ۿऀ-ॿ]/.test(t)&&!/christmas|xmas|carol|halloween|holiday|thanksgiving|\bopm\b|tagalog|filipino|pinoy|uganda|amapiano|afro|naija|bongo|nh[aạ]c|vietnam|phonk|drill|latino|reggaeton|bachata|cumbia|sertanejo|lofi|lo-fi|sleep|relax|meditation|study|piano|instrumental|gospel|worship/i.test(t+' '+a)&&!/[ăâđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(t)},
  'NEW:intl':{q:['official music video'],region:'US',lang:'en',days:21,ok:(t,a)=>!HAN.test(t+a)&&!KANA.test(t+a)&&!HANGUL.test(t+a)&&!SA.test(t+a)&&!/[؀-ۿऀ-ॿ]/.test(t)},
  'NEW:kr':{q:['MV','M/V'],region:'KR',lang:'ko',days:21,ok:(t,a)=>(HANGUL.test(t+a)||KRL.test(t+a))&&!SA.test(t+a)},
  'HOT:TW':{chart:'TW'},'HOT:US':{chart:'US'},'HOT:KR':{chart:'KR'}
@@ -26,8 +26,8 @@ const AI=/\bai\b|\bai_|ai[創创]作|ai[歌音]|ai music|\bsuno\b|\budio\b|人�
  tags=t=>(t.match(/#/g)||[]).length,
  dur=d=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
 const BAD=/片段|完整版可至|請上yt|请上yt|點擊下方|点击下方|預告|reaction|cover|翻唱|karaoke|伴奏|lyrics? video|teaser|trailer|shorts|#shorts|\blive\b|直播|playlist|合集|串燒|1 hour|loop/i;
-function cacheGet(k,ms){try{const c=JSON.parse(localStorage.getItem('nw3:'+k)||'null');if(c&&Date.now()-c.t<ms)return c.v}catch(e){}return null}
-function cacheSet(k,v){try{localStorage.setItem('nw3:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
+function cacheGet(k,ms){try{const c=JSON.parse(localStorage.getItem('nw4:'+k)||'null');if(c&&Date.now()-c.t<ms)return c.v}catch(e){}return null}
+function cacheSet(k,v){try{localStorage.setItem('nw4:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
 const inflight={};
 function special(id,fresh){return inflight[id]||(inflight[id]=special0(id,fresh).finally(()=>{delete inflight[id]}))}
 async function special0(id,fresh){
