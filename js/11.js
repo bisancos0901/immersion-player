@@ -18,7 +18,7 @@ const scaleLrc=(lrc,f)=>String(lrc).replace(/\[(\d+):(\d+(?:\.\d+)?)\]/g,(m,a,b)
 const durOf=it=>{try{if(ready&&player.getVideoData().video_id===it.id)return player.getDuration()||0}catch(e){}return 0};
 const oApply=applyLyr;applyLyr=function(it,rec,n=0){
   if(rec&&rec.none){lyrSrc='';return renderLyr(null,'這首沒有找到對得上的歌詞')}
-  if(rec&&rec.lrc&&!hasTs(rec.lrc)){const D=durOf(it),T=timeLines(rec.lrc,D);
+  if(rec&&rec.lrc&&!hasTs(rec.lrc)&&rec.src!=='影片說明欄'){const D=durOf(it),T=timeLines(rec.lrc,D);
     if(T)return oApply(it,{...rec,lrc:T,src:(rec.src||'')+' · 自動對時'});
     if(n<20)setTimeout(()=>{if(Q[cur]===it&&lyrFor===it.id)applyLyr(it,rec,n+1)},600)}
   return oApply(it,rec)};
