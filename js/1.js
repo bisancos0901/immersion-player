@@ -88,7 +88,7 @@ function load(i,play,start){
 }
 function showTrack(it){
   $('#ttl').textContent=it.st||it.title||'載入中…';$('#who').textContent=it.sa||it.author||'YouTube';
-  document.title=(it.st||it.title||'沉浸播放器')+' · 沉浸播放器';$('#ytOpen').href='https://music.youtube.com/watch?v='+it.id;
+  document.title=(it.st||it.title||'Immersive music')+' · Immersive music';$('#ytOpen').href='https://music.youtube.com/watch?v='+it.id;
   setBg(it.id);updOffset();loadLyrics(it);
 }
 function fillFromPlayer(){
