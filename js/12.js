@@ -6,12 +6,16 @@ const HAN=/[一-鿿]/,KANA=/[぀-ヿ]/,HANGUL=/[가-힯]/,
  KRL=/\b(?:hybe|jyp|smtown|yg ent|starship|theblacklabel|1thek|stone music|kq ent|mnet|m2|cube|pledis|rbw|wakeone|bigbang|bts|blackpink|twice|stray kids|aespa|ive|newjeans|seventeen|txt|enhypen|le sserafim|itzy|nmixx|kiss of life|babymonster)\b/i;
 const SP={
  'NEW:zh':{q:['官方MV','MV 新歌 華語','完整版MV'],region:'TW',lang:'zh-Hant',days:21,ok:(t,a)=>HAN.test(t+a)&&!KANA.test(t)&&!HANGUL.test(t+a)},
+ 'MIX:zh':{q:['KKBOX 華語 排行 合輯','24小時 華語 歌單','經典 華語 金曲 合輯'],region:'TW',lang:'zh-Hant',days:90,mix:1,ok:(t,a)=>HAN.test(t+a)&&!KANA.test(t)&&!HANGUL.test(t+a)},
+ 'MIX:intl':{q:['top hits playlist 2026','best pop songs mix','1 hour music playlist'],region:'US',lang:'en',days:90,mix:1,ok:(t,a)=>!HAN.test(t+a)&&!KANA.test(t+a)&&!HANGUL.test(t+a)&&!SA.test(t+a)&&!/[؀-ۿऀ-ॿ]/.test(t)},
  'NEW:intl':{q:['official music video'],region:'US',lang:'en',days:21,ok:(t,a)=>!HAN.test(t+a)&&!KANA.test(t+a)&&!HANGUL.test(t+a)&&!SA.test(t+a)&&!/[؀-ۿऀ-ॿ]/.test(t)},
  'NEW:kr':{q:['MV','M/V'],region:'KR',lang:'ko',days:21,ok:(t,a)=>(HANGUL.test(t+a)||KRL.test(t+a))&&!SA.test(t+a)},
  'HOT:TW':{chart:'TW'},'HOT:US':{chart:'US'},'HOT:KR':{chart:'KR'}
 };
 PLS.splice(PLS.findIndex(c=>c.k==='zh')+1,0,{k:'new',n:'新歌',lists:[
  {id:'NEW:zh',n:'華語最新發行',d:'近三週新上架的華語新歌 · 即時更新',b:'NEW',h:[150,190]},
+ {id:'MIX:zh',n:'華語連續播放合輯',d:'一小時以上 · 24 小時歌單、KKBOX 排行、經典金曲',b:'合輯',h:[40,80]},
+ {id:'MIX:intl',n:'西洋連續播放合輯',d:'一小時以上 · 熱門英文歌連播',b:'合輯',h:[200,240]},
  {id:'NEW:intl',n:'西洋最新發行',d:'近三週新上架的英文新歌 · 即時更新',b:'NEW',h:[190,240]},
  {id:'NEW:kr',n:'韓國最新發行',d:'近三週新上架的 K-POP · 即時更新',b:'NEW',h:[280,330]},
  {id:'HOT:TW',n:'台灣即時熱門音樂',d:'YouTube 台灣現在最熱的音樂 · 即時',b:'LIVE',h:[0,40]},
@@ -38,14 +42,14 @@ async function special0(id,fresh){
     const out=[],seen=new Set();
     for(const j of js)for(const x of (j&&j.items)||[]){const vid=typeof x.id==='string'?x.id:x.id?.videoId,sn=x.snippet||{};
       const t=sn.title||'',a=sn.channelTitle||'';
-      if(!vid||seen.has(vid)||BAD.test(t)||AI.test(t+' '+a)||tags(t)>=3||(s.ok&&!s.ok(t,a)))continue;seen.add(vid);
+      if(!vid||seen.has(vid)||AI.test(t+' '+a)||(s.ok&&!s.ok(t,a))||(!s.mix&&(BAD.test(t)||tags(t)>=3)))continue;seen.add(vid);
       out.push({id:vid,title:t,author:a.replace(/\s*-\s*Topic$/,'')})}
     const ok=new Set();
     for(let i=0;i<out.length;i+=50){
       const ids=out.slice(i,i+50).map(x=>x.id).join(',');
       const d=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${k}`).then(r=>r.ok?r.json():null).catch(()=>null);
       if(!d){out.slice(i,i+50).forEach(x=>ok.add(x.id));continue}
-      for(const v of d.items||[]){const n=dur(v.contentDetails&&v.contentDetails.duration);if(n>=100&&n<=600)ok.add(v.id)}
+      for(const v of d.items||[]){const n=dur(v.contentDetails&&v.contentDetails.duration);if(s.mix?(n===0||n>=3600):(n>=100&&n<=600))ok.add(v.id)}
     }
     const res=out.filter(x=>ok.has(x.id));
     if(res.length)cacheSet(id,res);return res;
