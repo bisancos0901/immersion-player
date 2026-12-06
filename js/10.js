@@ -44,7 +44,7 @@ $('#plList').addEventListener('click',e=>{
   const s=e.target.closest('[data-rs]');
   if(s){sub[k]=s.dataset.rs;store.set(k==='radio'?'rSub':'pSub',sub[k]);draw(k);return}
   const b=e.target.closest('[data-rp]');if(!b)return;const x=shown[+b.dataset.rp];if(!x)return;
-  if(k==='radio'){Q.length=0;cur=0;Q.push({id:x.id,title:x.title,author:x.author});prefs.pl='';savePrefs();saveQ();renderQueue();closeS();load(0,true);toast('開始收聽：'+x.title)}
+  if(k==='radio'){Q.length=0;cur=0;Q.push({id:x.id,title:x.title,author:x.author,nl:1});prefs.pl='';savePrefs();saveQ();renderQueue();closeS();load(0,true);toast('開始收聽：'+x.title)}
   else playList({id:x.id,n:x.title},true);
 });
 })();
