@@ -18,9 +18,12 @@ PLS.splice(PLS.findIndex(c=>c.k==='zh')+1,0,{k:'new',n:'新歌',lists:[
  {id:'HOT:US',n:'美國即時熱門音樂',d:'YouTube 美國現在最熱的音樂 · 即時',b:'LIVE',h:[210,260]},
  {id:'HOT:KR',n:'韓國即時熱門音樂',d:'YouTube 韓國現在最熱的音樂 · 即時',b:'LIVE',h:[300,350]}
 ]});
-const BAD=/reaction|cover|翻唱|karaoke|伴奏|lyrics? video|teaser|trailer|預告|shorts|#shorts|\blive\b|直播|playlist|合集|串燒|1 hour|loop/i;
-function cacheGet(k,ms){try{const c=JSON.parse(localStorage.getItem('nw2:'+k)||'null');if(c&&Date.now()-c.t<ms)return c.v}catch(e){}return null}
-function cacheSet(k,v){try{localStorage.setItem('nw2:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
+const AI=/\bai\b|\bai_|ai[創创]作|ai[歌音]|ai music|\bsuno\b|\budio\b|人工智[慧能]|ai生成|虛擬歌手|虚拟歌手/i,
+ tags=t=>(t.match(/#/g)||[]).length,
+ dur=d=>{const m=/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d||'');return m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0};
+const BAD=/片段|完整版可至|請上yt|请上yt|點擊下方|点击下方|預告|reaction|cover|翻唱|karaoke|伴奏|lyrics? video|teaser|trailer|shorts|#shorts|\blive\b|直播|playlist|合集|串燒|1 hour|loop/i;
+function cacheGet(k,ms){try{const c=JSON.parse(localStorage.getItem('nw3:'+k)||'null');if(c&&Date.now()-c.t<ms)return c.v}catch(e){}return null}
+function cacheSet(k,v){try{localStorage.setItem('nw3:'+k,JSON.stringify({t:Date.now(),v}))}catch(e){}}
 const inflight={};
 function special(id,fresh){return inflight[id]||(inflight[id]=special0(id,fresh).finally(()=>{delete inflight[id]}))}
 async function special0(id,fresh){
@@ -35,9 +38,17 @@ async function special0(id,fresh){
     const out=[],seen=new Set();
     for(const j of js)for(const x of (j&&j.items)||[]){const vid=typeof x.id==='string'?x.id:x.id?.videoId,sn=x.snippet||{};
       const t=sn.title||'',a=sn.channelTitle||'';
-      if(!vid||seen.has(vid)||BAD.test(t)||(s.ok&&!s.ok(t,a)))continue;seen.add(vid);
+      if(!vid||seen.has(vid)||BAD.test(t)||AI.test(t+' '+a)||tags(t)>=3||(s.ok&&!s.ok(t,a)))continue;seen.add(vid);
       out.push({id:vid,title:t,author:a.replace(/\s*-\s*Topic$/,'')})}
-    if(out.length)cacheSet(id,out);return out;
+    const ok=new Set();
+    for(let i=0;i<out.length;i+=50){
+      const ids=out.slice(i,i+50).map(x=>x.id).join(',');
+      const d=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${ids}&key=${k}`).then(r=>r.ok?r.json():null).catch(()=>null);
+      if(!d){out.slice(i,i+50).forEach(x=>ok.add(x.id));continue}
+      for(const v of d.items||[]){const n=dur(v.contentDetails&&v.contentDetails.duration);if(n>=100&&n<=600)ok.add(v.id)}
+    }
+    const res=out.filter(x=>ok.has(x.id));
+    if(res.length)cacheSet(id,res);return res;
   }catch(e){return cacheGet(id,1e12)||[]}
 }
 const oList=listIds;
