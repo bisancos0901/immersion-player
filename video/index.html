@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0e12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Immersive video">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Immersive video</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="video.css?v=1">
+</head><body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.5 7v12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path fill="currentColor" d="M8 9.3v5.4c0 .5.5.8.9.5l4-2.7c.4-.3.4-.8 0-1L8.9 8.8c-.4-.3-.9 0-.9.5z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-heartf" viewBox="0 0 24 24"><path fill="currentColor" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h12M4 11h12M4 16h7"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M18 14v6M15 17h6"/></symbol>
+<symbol id="i-yt" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle fill="currentColor" cx="12" cy="5.5" r="1.8"/><circle fill="currentColor" cx="12" cy="12" r="1.8"/><circle fill="currentColor" cx="12" cy="18.5" r="1.8"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+<symbol id="i-tune" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.6v14.8c0 .8.9 1.3 1.6.9l12-7.4c.6-.4.6-1.4 0-1.8l-12-7.4C7.9 3.3 7 3.8 7 4.6z"/></symbol>
+</svg>
+
+<header class="top">
+<a class="brand" href="#/"><i></i>Immersive video</a>
+<a class="chip hide-s" id="toMusic" href="../" aria-label="切換到 Immersive Music"><svg><use href="#i-music"/></svg><span>Music</span></a>
+<a class="ib" href="#/search" aria-label="搜尋"><svg><use href="#i-search"/></svg></a>
+</header>
+
+<main id="view"></main>
+
+<nav class="tabs" aria-label="主要分頁">
+<a href="#/" data-tab="home"><svg><use href="#i-home"/></svg>首頁</a>
+<a href="#/search" data-tab="search"><svg><use href="#i-search"/></svg>搜尋</a>
+<a href="#/lib" data-tab="lib"><svg><use href="#i-lib"/></svg>媒體庫</a>
+</nav>
+
+<section class="watch" id="watch" hidden aria-label="觀看影片">
+<div class="wtop"><button class="ib" id="wBack" aria-label="返回"><svg><use href="#i-back"/></svg></button><a class="brand" href="#/"><i></i>Immersive video</a></div>
+<div class="wwrap">
+<div class="pbox"><div class="pframe" id="pframe"><div id="yt"></div><div class="perr" id="perr" hidden></div></div></div>
+<div class="winfo" id="winfo"></div>
+<div class="rel" id="rel"></div>
+</div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="mSheet" aria-label="選項"></aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script>window.IMM_BRAND = 'Immersive video';</script>
+<script src="../js/key.js?v=7"></script>
+<script src="../js/sb.js?v=1"></script>
+<script src="video.js?v=1"></script>
+<script src="video2.js?v=1"></script>
+<script src="../js/auth.js?v=3"></script>
+</body></html>
