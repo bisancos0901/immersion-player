@@ -31,8 +31,8 @@ const oFY = forYou;
 forYou = async function () { return (await oFY()).filter(x => !x.short); };
 
 /* ---------- 短片資料：最近一週熱門短片（快取 6 小時） ---------- */
-const shortsFeed = () => cached('shorts.v1', 360, async () =>
-(await searchVideos({ q: '#shorts', order: 'viewCount', videoDuration: 'short', publishedAfter: daysAgo(7) }, 40)).filter(x => x.emb && x.short));
+const CJK = /[㐀-鿿]/;
+const shortsFeed = () => cached('shorts.v2', 360, async () => { const a = (await searchVideos({ q: '台灣|中文|搞笑|日常 #shorts', order: 'viewCount', videoDuration: 'short', publishedAfter: daysAgo(7), relevanceLanguage: 'zh-Hant' }, 50)).filter(x => x.emb && x.short); const zh = a.filter(x => CJK.test((x.t || '') + (x.ch || ''))); return zh.length >= 8 ? zh : a; });
 const big = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const SI = new Map();
 function sCard(it) {
