@@ -17,12 +17,12 @@ const SC = [
 { k: 'beauty', n: '美妝穿搭', q: '美妝 穿搭 #shorts' },
 { k: 'tech', n: '科技', q: '科技 3C 開箱 #shorts' }
 ];
-const CJK = /[㐀-鿿]/;
 const clean = a => { const n = {}, seen = new Set(); return (a || []).filter(x => { const t = (x.t || '').replace(/#\S+/g, '').trim() || x.t; if (seen.has(t)) return false; seen.add(t); return (n[x.ch] = (n[x.ch] || 0) + 1) <= 2; }); };
-const feedOf = c => !c.q ? VSH.all() : cached('shorts.c.' + c.k, 360, async () => {
-const a = (await searchVideos({ q: c.q, order: 'viewCount', videoDuration: 'short', publishedAfter: daysAgo(14), relevanceLanguage: 'zh-Hant' }, 50)).filter(x => x.emb && x.short);
-const zh = a.filter(x => CJK.test((x.t || '') + (x.ch || '')));
-return zh.length >= 8 ? zh : a;
+const isZh = x => { const s = (x.t || '') + ' ' + (x.ch || ''); return /[一-鿿]/.test(s) && !/[぀-ヿ가-힯]/.test(s); };
+const feedOf = c => !c.q ? VSH.all() : cached('shorts.c2.' + c.k, 360, async () => {
+const a = (await searchVideos({ q: c.q, order: 'relevance', videoDuration: 'short', publishedAfter: daysAgo(30), relevanceLanguage: 'zh-Hant' }, 50)).filter(x => x.emb && x.short);
+const zh = a.filter(isZh);
+return zh.length >= 12 ? zh : zh.concat(a.filter(x => !isZh(x)));
 }).then(clean);
 
 const css = document.createElement('style');
