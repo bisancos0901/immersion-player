@@ -24,27 +24,35 @@ if (/provider is not enabled/i.test(m)) return 'Google 登入還沒開通';
 return m || '發生錯誤，請稍後再試';
 };
 
-/* ---------- 樣式 ---------- */
+/* ---------- 樣式（.acx = 帳號面板與登入畫面共用） ---------- */
 const st = document.createElement('style');
 st.textContent = `
 #acBtn .av{width:22px;height:22px;border-radius:50%;object-fit:cover;display:block}
 #acBtn .ini{font-size:13px;font-weight:800;line-height:1;color:#fff}
-#acSheet .acrow{display:flex;gap:10px;margin-top:10px}
-#acSheet .acrow .btn{flex:1}
-#acSheet .field+.field{margin-top:10px}
-#acSheet .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;background:#fff;color:#111;border-color:#fff}
-#acSheet .gbtn svg{width:18px;height:18px}
-#acSheet .or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;margin:20px 0 6px}
-#acSheet .or:before,#acSheet .or:after{content:"";flex:1;height:1px;background:var(--line)}
-#acSheet .me{display:flex;align-items:center;gap:14px;margin:14px 0 6px}
-#acSheet .me img,#acSheet .me .ph2{width:56px;height:56px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:22px;font-weight:800}
-#acSheet .me b{display:block;font-size:17px}
-#acSheet .me span{color:var(--mute);font-size:13px;word-break:break-all}
-#acSheet .tier{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:#ddd}
-#acSheet .linkb{background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:10px 0;cursor:pointer}
-#acSheet .msg{min-height:20px;font-size:13px;color:#ffd27a;margin-top:10px;line-height:1.5}
-#acSheet .apps{display:flex;gap:10px;margin-top:8px}
-#acSheet .apps a{flex:1;text-align:center;text-decoration:none}`;
+.acx .acrow{display:flex;gap:10px;margin-top:10px}
+.acx .acrow .btn{flex:1}
+.acx .field+.field{margin-top:10px}
+.acx .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:6px;background:#fff;color:#111;border-color:#fff}
+.acx .gbtn svg{width:18px;height:18px}
+.acx .or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:13px;margin:20px 0 6px}
+.acx .or:before,.acx .or:after{content:"";flex:1;height:1px;background:var(--line)}
+.acx .me{display:flex;align-items:center;gap:14px;margin:14px 0 6px}
+.acx .me img,.acx .me .ph2{width:56px;height:56px;border-radius:50%;object-fit:cover;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:22px;font-weight:800}
+.acx .me b{display:block;font-size:17px}
+.acx .me span{color:var(--mute);font-size:13px;word-break:break-all}
+.acx .tier{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:#ddd}
+.acx .linkb{background:none;border:0;color:var(--mute);font-size:13px;text-decoration:underline;padding:10px 0;cursor:pointer}
+.acx .msg{min-height:20px;font-size:13px;color:#ffd27a;margin-top:10px;line-height:1.5}
+.acx .apps{display:flex;gap:10px;margin-top:8px}
+.acx .apps a{flex:1;text-align:center;text-decoration:none}
+#gate{position:fixed;inset:0;z-index:30;display:flex;padding:24px 16px;overflow-y:auto;background:rgba(8,8,12,.5);backdrop-filter:blur(40px) saturate(1.4);-webkit-backdrop-filter:blur(40px) saturate(1.4)}
+#gate.off{display:none}
+#gate .gcard{width:min(400px,100%);margin:auto;background:rgba(22,22,28,.7);border:1px solid var(--line);border-radius:22px;padding:26px 22px 22px}
+#gate .gbrand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800}
+#gate .gbrand i{width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.18)}
+#gate h2{font-size:20px;margin:22px 0 0}
+#gate h3{font-size:14px;font-weight:700;color:var(--mute);margin:22px 0 8px}
+#gate .note{font-size:13px;color:var(--mute);margin:12px 0 0;line-height:1.6}`;
 document.head.appendChild(st);
 
 /* ---------- 帳號按鈕與面板 ---------- */
@@ -58,8 +66,28 @@ const top = q('.top');
 if (top) top.appendChild(btn); else { btn.style.cssText = 'position:fixed;top:14px;right:14px;z-index:15'; document.body.appendChild(btn); }
 
 const sh = document.createElement('aside');
-sh.className = 'sheet'; sh.id = 'acSheet'; sh.setAttribute('aria-label', '帳號');
+sh.className = 'sheet acx'; sh.id = 'acSheet'; sh.setAttribute('aria-label', '帳號');
 if (q('#toast')) q('#toast').before(sh); else document.body.appendChild(sh);
+
+/* ---------- 登入畫面：沒登入前蓋住整個播放器 ---------- */
+const gate = document.createElement('div');
+gate.id = 'gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', '登入');
+gate.innerHTML = '<div class="gcard"><div class="gbrand"><i></i>Immersive music</div><div class="acx" id="gbox"><p class="note">載入中…</p></div></div>';
+document.body.appendChild(gate);
+const gbox = gate.querySelector('#gbox');
+let gateOn = true, gateDrawn = false;
+// 登入畫面開著時，空白鍵、方向鍵等快速鍵不要控制後面的播放器
+addEventListener('keydown', e => { if (gateOn && !gate.contains(e.target)) e.stopImmediatePropagation(); }, true);
+function setGate(on) {
+if (on === gateOn && gateDrawn) return;
+gateOn = on; gate.classList.toggle('off', !on);
+if (!on) return;
+gateDrawn = true;
+try { if (typeof player !== 'undefined' && player && typeof player.pauseVideo === 'function') player.pauseVideo(); } catch (e) { }
+try { if (typeof closeS === 'function') closeS(); } catch (e) { }
+if (mode === 'reset') mode = 'in';
+render();
+}
 
 let ownOpen = false;
 const open = () => {
@@ -74,11 +102,13 @@ if (ownOpen) { sh.classList.remove('open'); ownOpen = false; }
 btn.onclick = open;
 
 let mode = 'in';  // in | up | forgot | reset
-const head = t => `<div class="sh"><h2>${t}</h2><button class="ib" data-ac-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>`;
-const msg = (t) => { const m = sh.querySelector('.msg'); if (m) m.textContent = t || ''; };
-const busy = (on) => sh.querySelectorAll('button,input').forEach(e => { if (!e.hasAttribute('data-ac-close')) e.disabled = on; });
+let box = sh;  // 目前畫在哪裡：右側帳號面板，或登入畫面
+const head = t => gateOn ? `<h2>${t}</h2>` : `<div class="sh"><h2>${t}</h2><button class="ib" data-ac-close aria-label="關閉"><svg><use href="#i-x"/></svg></button></div>`;
+const msg = (t) => { const m = box.querySelector('.msg'); if (m) m.textContent = t || ''; };
+const busy = (on) => box.querySelectorAll('button,input').forEach(e => { if (!e.hasAttribute('data-ac-close')) e.disabled = on; });
 
 function render() {
+box = gateOn ? gbox : sh;
 const u = A.user, p = A.profile;
 const base = location.pathname.replace(/video\/?$/, '');
 const apps = ''; // Music／Video 切換入口：等 Video 平台上線（Phase 3）再打開，避免點到不存在的頁面
@@ -86,44 +116,44 @@ if (u && mode !== 'reset') {
 const name = (p && p.username) || u.user_metadata?.full_name || u.email;
 const av = (p && p.avatar_url) || u.user_metadata?.avatar_url;
 const tier = (p && p.membership_tier) === 'premium' ? 'Premium 會員' : '免費會員';
-sh.innerHTML = head('帳號') +
+box.innerHTML = head('帳號') +
 `<div class="me">${av ? `<img src="${h(av)}" alt="" referrerpolicy="no-referrer">` : `<div class="ph2">${h((name || '?').trim().charAt(0).toUpperCase())}</div>`}
 <div><b>${h(name)}</b><span>${h(u.email || '')}</span><br><i class="tier">${tier}</i></div></div>
 <p class="note">已登入。同一個帳號可以登入 Immersive Music 和 Immersive Video。收藏、播放紀錄等同步功能會陸續加入。</p>
 <div class="acrow"><button class="btn" id="acOut">登出</button></div><div class="msg"></div>`;
-sh.querySelector('#acOut').onclick = async () => {
+box.querySelector('#acOut').onclick = async () => {
 busy(true); const { error } = await A.client.auth.signOut(); busy(false);
 if (error) return msg(zh(error));
 close(); say('已登出');
 };
 } else if (mode === 'reset') {
-sh.innerHTML = head('設定新密碼') +
+box.innerHTML = head('設定新密碼') +
 `<p class="note">請輸入新的密碼（至少 6 個字元）。</p>
 <h3>新密碼</h3><input class="field" id="acNew" type="password" autocomplete="new-password" placeholder="新密碼">
 <div class="acrow"><button class="btn solid" id="acSave">更新密碼</button></div><div class="msg"></div>`;
-sh.querySelector('#acSave').onclick = async () => {
-const pw = sh.querySelector('#acNew').value;
+box.querySelector('#acSave').onclick = async () => {
+const pw = box.querySelector('#acNew').value;
 if (pw.length < 6) return msg('密碼至少要 6 個字元');
 busy(true); const { error } = await A.client.auth.updateUser({ password: pw }); busy(false);
 if (error) return msg(zh(error));
 mode = 'in'; render(); say('密碼已更新');
 };
 } else if (mode === 'forgot') {
-sh.innerHTML = head('忘記密碼') +
+box.innerHTML = head('忘記密碼') +
 `<p class="note">輸入註冊時的 Email，我們會寄一封重設密碼的信給你。</p>
 <h3>Email</h3><input class="field" id="acEm" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
 <div class="acrow"><button class="btn solid" id="acSend">寄送重設信</button></div>
 <button class="linkb" id="acBack">回到登入</button><div class="msg"></div>`;
-sh.querySelector('#acBack').onclick = () => { mode = 'in'; render(); };
-sh.querySelector('#acSend').onclick = async () => {
-const em = sh.querySelector('#acEm').value.trim();
+box.querySelector('#acBack').onclick = () => { mode = 'in'; render(); };
+box.querySelector('#acSend').onclick = async () => {
+const em = box.querySelector('#acEm').value.trim();
 if (!em) return msg('請輸入 Email');
 busy(true); const { error } = await A.client.auth.resetPasswordForEmail(em, { redirectTo: back() }); busy(false);
 msg(error ? zh(error) : '已寄出。請到信箱點信裡的連結，回到這裡設定新密碼。');
 };
 } else {
 const up = mode === 'up';
-sh.innerHTML = head(up ? '註冊帳號' : '登入') +
+box.innerHTML = head(up ? '註冊帳號' : '登入') +
 `<p class="note">一個免費帳號，同時登入 Immersive Music 和 Immersive Video。</p>
 <button class="btn gbtn" id="acG">${gIcon}使用 Google 繼續</button>
 <div class="or">或使用 Email</div>
@@ -133,15 +163,15 @@ sh.innerHTML = head(up ? '註冊帳號' : '登入') +
 <button class="linkb" id="acSw">${up ? '已經有帳號？登入' : '還沒有帳號？註冊'}</button>
 ${up ? '' : '<button class="linkb" id="acFg" style="float:right">忘記密碼</button>'}
 <div class="msg"></div>` + apps;
-sh.querySelector('#acSw').onclick = () => { mode = up ? 'in' : 'up'; render(); };
-const fg = sh.querySelector('#acFg'); if (fg) fg.onclick = () => { mode = 'forgot'; render(); };
-sh.querySelector('#acG').onclick = async () => {
+box.querySelector('#acSw').onclick = () => { mode = up ? 'in' : 'up'; render(); };
+const fg = box.querySelector('#acFg'); if (fg) fg.onclick = () => { mode = 'forgot'; render(); };
+box.querySelector('#acG').onclick = async () => {
 busy(true);
 const { error } = await A.client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back() } });
 if (error) { busy(false); msg(zh(error)); }
 };
 const go = async () => {
-const em = sh.querySelector('#acEm').value.trim(), pw = sh.querySelector('#acPw').value;
+const em = box.querySelector('#acEm').value.trim(), pw = box.querySelector('#acPw').value;
 if (!em || !pw) return msg('請輸入 Email 和密碼');
 busy(true);
 const r = up
@@ -155,10 +185,10 @@ return msg('註冊成功！請到信箱點確認連結，再回來登入。');
 }
 close(); say(up ? '註冊完成，已登入' : '已登入');
 };
-sh.querySelector('#acGo').onclick = go;
-sh.querySelector('#acPw').onkeydown = e => { if (e.key === 'Enter') go(); };
+box.querySelector('#acGo').onclick = go;
+box.querySelector('#acPw').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
-sh.querySelector('[data-ac-close]').onclick = close;
+const cx = box.querySelector('[data-ac-close]'); if (cx) cx.onclick = close;
 }
 
 function paintBtn() {
@@ -179,17 +209,21 @@ A.profile = data || null;
 /* ---------- 載入 Supabase 並接上登入狀態 ---------- */
 const s = document.createElement('script');
 s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-s.onerror = () => { btn.onclick = () => say('會員服務暫時連不上，請稍後再試'); };
+s.onerror = () => {
+btn.onclick = () => say('會員服務暫時連不上，請稍後再試');
+gbox.innerHTML = '<p class="note">會員服務暫時連不上，請確認網路後再試一次。</p><div class="acrow"><button class="btn solid" onclick="location.reload()">重新載入</button></div>';
+};
 s.onload = () => {
 A.client = window.supabase.createClient(URL_, KEY_, {
 auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'imm-auth' }
 });
 A.client.auth.onAuthStateChange((ev, session) => {
 A.user = session ? session.user : null;
+setGate(!A.user);
 if (ev === 'PASSWORD_RECOVERY') { mode = 'reset'; setTimeout(open, 300); }
 setTimeout(async () => {
 await loadProfile(); paintBtn();
-if (sh.classList.contains('open')) render();
+if (!gateOn && sh.classList.contains('open')) render();
 listeners.forEach(cb => { try { cb(A.user) } catch (e) { } });
 }, 0);
 // 登入回來後把網址上的 ?code= 清掉
