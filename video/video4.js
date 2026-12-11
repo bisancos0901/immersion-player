@@ -39,7 +39,7 @@ function sCard(it) {
 SI.set(it.id, it); ITEMS.set(it.id, { ...(ITEMS.get(it.id) || {}), ...it });
 return `<div class="shc" data-sid="${esc(it.id)}" role="link" tabindex="0" aria-label="${esc(it.t)}"><img loading="lazy" src="${esc(big(it.id))}" alt="" referrerpolicy="no-referrer"><span class="stx"><b>${esc(it.t.replace(/#shorts?\b/ig, '').trim() || it.t)}</b><small>${esc(it.v ? fmtV(it.v) : it.ch)}</small></span></div>`;
 }
-let feed = [];
+let feed = []; window.VSH = { sCard: it => sCard(it), all: () => shortsFeed(), setFeed: a => { feed = a || []; } };
 function fillShorts(sec, items) {
 const row = sec.querySelector('.row');
 items = (items || []).filter(x => x && x.short);
