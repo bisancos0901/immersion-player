@@ -32,7 +32,7 @@ forYou = async function () { return (await oFY()).filter(x => !x.short); };
 
 /* ---------- 短片資料：最近一週熱門短片（快取 6 小時） ---------- */
 const CJK = /[㐀-鿿]/;
-const shortsFeed = () => cached('shorts.v2', 360, async () => { const a = (await searchVideos({ q: '台灣|中文|搞笑|日常 #shorts', order: 'viewCount', videoDuration: 'short', publishedAfter: daysAgo(7), relevanceLanguage: 'zh-Hant' }, 50)).filter(x => x.emb && x.short); const zh = a.filter(x => CJK.test((x.t || '') + (x.ch || ''))); return zh.length >= 8 ? zh : a; }).then(a => { const n = {}; return (a || []).filter(x => (n[x.ch] = (n[x.ch] || 0) + 1) <= 2); });
+const shortsFeed = () => cached('shorts.v2', 360, async () => { const a = (await searchVideos({ q: '台灣|中文|搞笑|日常 #shorts', order: 'viewCount', videoDuration: 'short', publishedAfter: daysAgo(7), relevanceLanguage: 'zh-Hant' }, 50)).filter(x => x.emb && x.short); const zh = a.filter(x => CJK.test((x.t || '') + (x.ch || ''))); return zh.length >= 8 ? zh : a; }).then(a => { const n = {}, seen = new Set(); return (a || []).filter(x => { const t = (x.t || '').replace(/#\S+/g, '').trim() || x.t; if (seen.has(t)) return false; seen.add(t); return (n[x.ch] = (n[x.ch] || 0) + 1) <= 2; }); });
 const big = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const SI = new Map();
 function sCard(it) {
