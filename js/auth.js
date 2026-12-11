@@ -72,7 +72,7 @@ if (q('#toast')) q('#toast').before(sh); else document.body.appendChild(sh);
 /* ---------- 登入畫面：沒登入前蓋住整個播放器 ---------- */
 const gate = document.createElement('div');
 gate.id = 'gate'; gate.setAttribute('role', 'dialog'); gate.setAttribute('aria-label', '登入');
-gate.innerHTML = '<div class="gcard"><div class="gbrand"><i></i>Immersive music</div><div class="acx" id="gbox"><p class="note">載入中…</p></div></div>';
+gate.innerHTML = '<div class="gcard"><div class="gbrand"><i></i>' + h(window.IMM_BRAND || 'Immersive music') + '</div><div class="acx" id="gbox"><p class="note">載入中…</p></div></div>';
 document.body.appendChild(gate);
 const gbox = gate.querySelector('#gbox');
 let gateOn = true, gateDrawn = false;
@@ -111,7 +111,7 @@ function render() {
 box = gateOn ? gbox : sh;
 const u = A.user, p = A.profile;
 const base = location.pathname.replace(/video\/?$/, '');
-const apps = ''; // Music／Video 切換入口：等 Video 平台上線（Phase 3）再打開，避免點到不存在的頁面
+const apps = u ? `<h3>切換平台</h3><div class="apps"><a class="btn" href="${base}">Immersive Music</a><a class="btn" href="${base}video/">Immersive Video</a></div>` : ''; // Music／Video 切換入口（登入後才顯示）
 if (u && mode !== 'reset') {
 const name = (p && p.username) || u.user_metadata?.full_name || u.email;
 const av = (p && p.avatar_url) || u.user_metadata?.avatar_url;
@@ -119,8 +119,8 @@ const tier = (p && p.membership_tier) === 'premium' ? 'Premium 會員' : '免費
 box.innerHTML = head('帳號') +
 `<div class="me">${av ? `<img src="${h(av)}" alt="" referrerpolicy="no-referrer">` : `<div class="ph2">${h((name || '?').trim().charAt(0).toUpperCase())}</div>`}
 <div><b>${h(name)}</b><span>${h(u.email || '')}</span><br><i class="tier">${tier}</i></div></div>
-<p class="note">已登入。同一個帳號可以登入 Immersive Music 和 Immersive Video。收藏、播放紀錄等同步功能會陸續加入。</p>
-<div class="acrow"><button class="btn" id="acOut">登出</button></div><div class="msg"></div>`;
+<p class="note">已登入。同一個帳號可以登入 Immersive Music 和 Immersive Video。</p>
+<div class="acrow"><button class="btn" id="acOut">登出</button></div><div class="msg"></div>` + apps;
 box.querySelector('#acOut').onclick = async () => {
 busy(true); const { error } = await A.client.auth.signOut(); busy(false);
 if (error) return msg(zh(error));
