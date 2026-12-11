@@ -81,7 +81,7 @@ const busy = (on) => sh.querySelectorAll('button,input').forEach(e => { if (!e.h
 function render() {
 const u = A.user, p = A.profile;
 const base = location.pathname.replace(/video\/?$/, '');
-const apps = `<h3>IMMERSIVE</h3><div class="apps"><a class="btn" href="${h(base)}">Music</a><a class="btn" href="${h(base)}video/">Video</a></div>`;
+const apps = ''; // Music／Video 切換入口：等 Video 平台上線（Phase 3）再打開，避免點到不存在的頁面
 if (u && mode !== 'reset') {
 const name = (p && p.username) || u.user_metadata?.full_name || u.email;
 const av = (p && p.avatar_url) || u.user_metadata?.avatar_url;
