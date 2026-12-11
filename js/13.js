@@ -25,10 +25,11 @@ st.textContent = `.top a.vlink{display:inline-flex;align-items:center;gap:5px;he
 #mpOv .st.done i{color:#d7f75b}
 #mpOv .st.on{color:#fff}#mpOv .st.on i{background:#26262c;color:#d7f75b;box-shadow:0 0 0 2px #d7f75b}
 #mpOv .sub{text-align:center;color:rgba(255,255,255,.6);font-size:15px;margin:22px 0 10px}
-#mpOv .bub{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;padding:6px 0 18px;flex:1;align-content:center}
-#mpOv .bub button{border-radius:50%;border:0;background:#1d1d22;color:#fff;font-weight:800;font-style:italic;display:grid;place-items:center;text-align:center;padding:8px;line-height:1.15;cursor:pointer;transition:transform .2s,box-shadow .2s;margin:-3px;box-shadow:0 0 0 3px #0b0b0e}
-#mpOv .bub button[aria-pressed=true]{box-shadow:0 0 0 3px #d7f75b;background:#202024;transform:scale(1.05)}
-#mpOv .bub button:active{transform:scale(.95)}
+#mpOv .bub{position:relative;flex:1;min-height:330px;margin:4px -22px 10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#mpOv .bub button{position:absolute;left:0;top:0;border-radius:50%;border:0;padding:8px;color:#fff;font:inherit;font-weight:800;font-style:italic;line-height:1.15;display:grid;place-items:center;text-align:center;cursor:grab;will-change:transform;-webkit-tap-highlight-color:transparent;background:radial-gradient(circle at 32% 28%,#34343c,#1b1b20 62%,#141418);box-shadow:inset 0 1px 1px rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.45);transition:background .25s,box-shadow .25s,color .25s}
+#mpOv .bub button[aria-pressed=true]{color:#f4ffd0;background:radial-gradient(circle at 32% 28%,#3b4224,#22261a 60%,#16180f);box-shadow:0 0 0 3px #d7f75b,0 0 26px rgba(215,247,91,.35),inset 0 1px 1px rgba(255,255,255,.1)}
+#mpOv .bub button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#mpOv .bub button.drag{cursor:grabbing}
 #mpOv .act{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
 #mpOv .act button{height:46px;min-width:120px;border-radius:999px;border:0;font-size:16px;font-weight:800;cursor:pointer;padding:0 26px}
 #mpOv .act .bk{background:#1d1d22;color:rgba(255,255,255,.75)}
@@ -60,6 +61,88 @@ const G = [
 ];
 let MP = null, uid = null, loaded = false;
 
+/* ---------- 動態泡泡：會漂浮、互相推擠，點了會變大，可以拖動 ---------- */
+function float(box, toggle) {
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const els = [...box.querySelectorAll('button')];
+let W = 0, H = 0, f = 1, t = 0, raf = 0, drag = null;
+const B = els.map((el, i) => {
+const g = G.find(x => x.k === el.dataset.k);
+return { el, d: g.z, x: 0, y: 0, vx: 0, vy: 0, s: still ? 1 : 0, sv: 0, ph: i * 1.7, w: .6 + (i % 4) * .15, delay: still ? 0 : i * 70 };
+});
+const size = () => {
+W = box.clientWidth; H = box.clientHeight;
+const area = B.reduce((a, b) => a + Math.PI * (b.d / 2) ** 2 * 1.25, 0);
+f = Math.max(.6, Math.min(1.15, Math.sqrt(.46 * W * H / area)));
+B.forEach(b => { const d = b.d * f; b.el.style.width = b.el.style.height = d + 'px'; b.el.style.fontSize = Math.round(d / 6.2) + 'px'; });
+};
+size();
+B.forEach((b, i) => { const a = i / B.length * Math.PI * 2; b.x = W / 2 + Math.cos(a) * W * .32; b.y = H / 2 + Math.sin(a) * H * .32; });
+const tgt = b => b.el.getAttribute('aria-pressed') === 'true' ? 1.22 : 1;
+const step = dt => {
+t += dt;
+for (const b of B) {
+if (b.delay > 0) { b.delay -= dt * 16.7; continue; }
+b.sv += (tgt(b) - b.s) * .16 * dt; b.sv *= Math.pow(.72, dt); b.s += b.sv * dt;
+if (b === drag) continue;
+b.vx += (W / 2 - b.x) * .0016 * dt + (still ? 0 : Math.sin(t * .02 * b.w + b.ph) * .045 * dt);
+b.vy += (H / 2 - b.y) * .0022 * dt + (still ? 0 : Math.cos(t * .017 * b.w + b.ph) * .045 * dt);
+b.vx *= Math.pow(.9, dt); b.vy *= Math.pow(.9, dt);
+b.x += b.vx * dt; b.y += b.vy * dt;
+}
+for (let k = 0; k < 3; k++) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+const p = B[i], q2 = B[j]; if (p.s < .05 || q2.s < .05) continue;
+const dx = q2.x - p.x, dy = q2.y - p.y, dist = Math.hypot(dx, dy) || .01, min = (p.d * p.s + q2.d * q2.s) * f / 2 + 4;
+if (dist < min) {
+const o = (min - dist) / dist / 2, ox = dx * o, oy = dy * o;
+const wp = p === drag ? 0 : q2 === drag ? 2 : 1, wq = q2 === drag ? 0 : p === drag ? 2 : 1;
+p.x -= ox * wp; p.y -= oy * wp; q2.x += ox * wq; q2.y += oy * wq;
+p.vx -= ox * .05 * wp; p.vy -= oy * .05 * wp; q2.vx += ox * .05 * wq; q2.vy += oy * .05 * wq;
+}
+}
+for (const b of B) {
+const r = b.d * b.s * f / 2;
+if (b.x < r) { b.x = r; b.vx = Math.abs(b.vx) * .5; } if (b.x > W - r) { b.x = W - r; b.vx = -Math.abs(b.vx) * .5; }
+if (b.y < r) { b.y = r; b.vy = Math.abs(b.vy) * .5; } if (b.y > H - r) { b.y = H - r; b.vy = -Math.abs(b.vy) * .5; }
+}
+};
+const draw = () => { for (const b of B) { const d = b.d * f; b.el.style.transform = `translate(${(b.x - d / 2).toFixed(1)}px,${(b.y - d / 2).toFixed(1)}px) scale(${Math.max(0, b.s).toFixed(3)})`; } };
+let last = 0;
+const loop = now => {
+if (!box.isConnected) return;
+const dt = last ? Math.min(3, (now - last) / 16.7) : 1; last = now;
+if (!document.hidden) { step(dt); draw(); }
+raf = requestAnimationFrame(loop);
+};
+if (still) { for (let i = 0; i < 240; i++) step(1); draw(); } else raf = requestAnimationFrame(loop);
+const kick = () => { if (still) { for (let i = 0; i < 120; i++) step(1); draw(); } };
+addEventListener('resize', () => { if (box.isConnected) { size(); kick(); } });
+/* 拖動和點選 */
+let sx = 0, sy = 0, px = 0, py = 0, pt = 0, moved = false;
+box.addEventListener('pointerdown', e => {
+const el = e.target.closest('button'); if (!el) return;
+drag = B.find(b => b.el === el); moved = false; sx = px = e.clientX; sy = py = e.clientY; pt = performance.now();
+el.classList.add('drag'); try { el.setPointerCapture(e.pointerId); } catch (err) { }
+});
+box.addEventListener('pointermove', e => {
+if (!drag) return;
+if (Math.hypot(e.clientX - sx, e.clientY - sy) > 6) moved = true;
+if (!moved) return;
+const now = performance.now(), k = Math.max(1, (now - pt) / 16.7);
+drag.x += e.clientX - px; drag.y += e.clientY - py;
+drag.vx = (e.clientX - px) / k; drag.vy = (e.clientY - py) / k;
+px = e.clientX; py = e.clientY; pt = now;
+if (still) { step(1); draw(); }
+});
+const up = e => {
+if (!drag) return;
+const b = drag; drag = null; b.el.classList.remove('drag');
+if (!moved && e.type === 'pointerup') { toggle(b.el); b.sv += .12; kick(); }
+};
+box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
+els.forEach(el => el.addEventListener('click', e => { if (e.detail === 0) { toggle(el); kick(); } }));
+}
+
 /* ---------- 選類型的畫面（泡泡） ---------- */
 function picker(first) {
 const sel = new Set(MP || []);
@@ -68,7 +151,7 @@ const ov = document.createElement('div'); ov.id = 'mpOv'; ov.setAttribute('role'
 ov.innerHTML = `<div class="mw"><div class="hi">${first ? '歡迎來到' : '你的音樂喜好'}<b>Immersive music</b></div>
 ${first ? '<div class="steps"><div class="st done"><i>✓</i>登入</div><div class="st on"><i>2</i>喜好</div><div class="st"><i>3</i>開始聽</div></div>' : ''}
 <p class="sub">選幾個你喜歡的音樂類型（可以多選）</p>
-<div class="bub">${G.map(g => `<button data-k="${g.k}" aria-pressed="${sel.has(g.k)}" style="width:${g.z}px;height:${g.z}px;font-size:${Math.round(g.z / 6.2)}px">${h(g.n)}</button>`).join('')}</div>
+<div class="bub">${G.map(g => `<button data-k="${g.k}" aria-pressed="${sel.has(g.k)}">${h(g.n)}</button>`).join('')}</div>
 <div class="act"><button class="bk" id="mpLater">${first ? '之後再說' : '取消'}</button><button class="nx" id="mpSave">${first ? '下一步' : '儲存'}</button></div><div class="msg" id="mpMsg"></div></div>`;
 document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
 const nx = ov.querySelector('#mpSave');
@@ -76,7 +159,8 @@ const upd = () => { nx.disabled = !sel.size; };
 upd();
 const close = () => { ov.classList.remove('on'); setTimeout(() => ov.remove(), 300); };
 ov.querySelector('#mpLater').onclick = () => { if (first && uid) try { localStorage.setItem('immm.pskip.' + uid, '1'); } catch (e) { } close(); };
-ov.querySelectorAll('.bub button').forEach(b => b.onclick = () => { const k = b.dataset.k; if (sel.has(k)) sel.delete(k); else sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); upd(); });
+const toggle = b => { const k = b.dataset.k; if (sel.has(k)) sel.delete(k); else sel.add(k); b.setAttribute('aria-pressed', sel.has(k)); upd(); };
+float(ov.querySelector('.bub'), toggle);
 nx.onclick = async () => {
 const genres = G.map(g => g.k).filter(k => sel.has(k));
 if (!genres.length) return;
