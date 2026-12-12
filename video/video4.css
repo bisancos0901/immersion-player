@@ -1,7 +1,7 @@
 /* Immersive video：短片（直式卡片、直式播放器）＋大標題發光、小字特黑體 */
 
 /* 大標題發光 */
-.brand,.sec h2,.hcard b,.winfo h1,#vpOv .hi,.sh h2,.ctile,#shv .stt b{text-shadow:0 0 6px rgba(255,255,255,.45),0 0 16px rgba(61,220,132,.55),0 0 32px rgba(61,220,132,.3)}
+.brand,.sec h2,.hcard b,#vpOv .hi,.sh h2,.ctile,#shv .stt b{text-shadow:0 0 6px rgba(255,255,255,.45),0 0 16px rgba(61,220,132,.55),0 0 32px rgba(61,220,132,.3)}
 #vpOv .hi b{text-shadow:0 0 10px rgba(61,220,132,.7),0 0 28px rgba(61,220,132,.45)}
 .brand,.sec h2,.hcard b,.winfo h1,.sh h2{font-weight:900}
 .sec h2 small,.sec h2 .more{text-shadow:none}
