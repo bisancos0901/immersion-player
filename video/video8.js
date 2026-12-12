@@ -1,6 +1,6 @@
 /* Immersive video：「即時熱門」
    首頁的熱門影片移到最上面（繼續觀看之後），改名「即時熱門」並顯示更新時間；
-   另外多一排「熱門音樂」。兩排和熱門頁都是每 10 分鐘抓一次最新的 YouTube 台灣熱門，
+   這一排和熱門頁都是每 10 分鐘抓一次最新的 YouTube 台灣熱門，
    開著頁面時也會自動更新（只換那一排，不會跳回頂端）。 */
 'use strict';
 (() => {
@@ -27,15 +27,13 @@ const sub = (base, k) => { const t = stamp(k); return base + (t ? ` · ${hm(t)} 
 /* 熱門頁標題 */
 const retitle = () => { const h2 = curBase === '/trend' && view.querySelector('.sec h2'); if (h2 && h2.firstChild && h2.firstChild.nodeType === 3) h2.firstChild.textContent = '即時熱門'; };
 
-/* 首頁：熱門影片 → 即時熱門，放在繼續觀看後面；再加一排熱門音樂 */
+/* 首頁：熱門影片 → 即時熱門，放在繼續觀看後面 */
 const ti = HOME.findIndex(h => h.k === 'trend');
 const trend = ti >= 0 ? HOME.splice(ti, 1)[0] : { k: 'trend' };
 Object.assign(trend, { n: '即時熱門', more: '#/trend', fn: () => live('trend', '', 40) });
 Object.defineProperty(trend, 's', { get: () => sub('台灣', 'trend'), configurable: true });
-const music = { k: 'hotmusic', n: '熱門音樂', fn: () => live('hotmusic', '10', 30) };
-Object.defineProperty(music, 's', { get: () => sub('台灣', 'hotmusic'), configurable: true });
 const ci = HOME.findIndex(h => h.k === 'cont');
-HOME.splice(ci + 1, 0, trend, music);
+HOME.splice(ci + 1, 0, trend);
 
 /* 熱門頁（#/trend）也用同一份、每 10 分鐘更新 */
 const oBase = renderBase;
@@ -54,7 +52,7 @@ async function refresh() {
   busy = true; last = Date.now();
   try {
     if (curBase === '/' || curBase === '') {
-      for (const h of [trend, music]) {
+      for (const h of [trend]) {
         const sec = view.querySelector(`[data-sec="${h.k}"]`); if (!sec) continue;
         const before = stamp(h.k), a = await h.fn();
         if (stamp(h.k) === before) continue;          // 還沒到換新的時間
