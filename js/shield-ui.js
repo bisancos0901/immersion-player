@@ -50,6 +50,7 @@ function fmt(e) {
   if (e.k === 'blocked') return { tag: 'blocked', label: '已阻擋', h: e.host, m: [ruleName(e.cat, e.rule), CAT[e.cat] || e.cat, '由「' + (LAYER[e.layer] || e.layer) + '」擋下'] };
   if (e.k === 'flagged') return { tag: 'flagged', label: '判定未擋', h: e.host, m: [ruleName(e.cat, e.rule), CAT[e.cat] || e.cat, e.why === 'init' ? '防護初始化中，這次已經被載入，沒擋到' : '對應的開關關著，所以沒有阻擋'] };
   if (e.k === 'seen') return { tag: 'seen', label: '觀察', h: e.host, m: [ruleName(e.cat, e.rule), CAT[e.cat] || e.cat, e.cat === 'essential' ? '必要服務，放行' : e.cat === 'white' ? '白名單，放行' : '只記錄，放行'] };
+  if (e.k === 'opaque') return { tag: 'opaque', label: '無法檢查', h: e.host, m: [CAT[e.cat] || e.cat, '跨來源 iframe：只看得到它被載入，裡面的請求和廣告看不到，不算進阻擋'] };
   if (e.k === 'rule') return { tag: 'rule', label: '清理', h: e.sel, m: [e.skip ? '已略過：' + e.skip : '隱藏了 ' + e.n + ' 個元素'] };
   if (e.k === 'cfg') return { tag: 'cfg', label: '設定', h: e.msg, m: [] };
   return { tag: '', label: e.k, h: e.host || '', m: [] };
@@ -63,7 +64,22 @@ function logItems(list) {
 
 /* ---------- 總覽 ---------- */
 let sw = null;
-async function refreshSW() { try { sw = await S.swInfo(); } catch (e) { sw = null; } renderStatus(); }
+async function refreshSW() { try { sw = await S.swInfo(); } catch (e) { sw = null; } renderStatus(); renderPwa(); }
+/* iOS PWA 相容性：照實顯示這台裝置目前的狀況 */
+async function renderPwa() {
+  let p = null; try { p = S.pwaInfo ? await S.pwaInfo() : null; } catch (e) { }
+  if (!p) return;
+  const L = [];
+  L.push(p.standalone ? layer('ok', '從主畫面開啟', '目前是加入主畫面的 App 模式。') :
+    layer('off', '目前在瀏覽器裡開啟', p.ios ? '在 Safari 按「分享」→「加入主畫面」，就能用 App 模式開啟。主畫面 App 的資料和 Safari 分開，啟動金鑰和防護設定要在 App 裡再設一次。' : '不是主畫面 App 模式。'));
+  L.push(!p.sw ? layer('off', 'Service Worker', '這個瀏覽器不支援（例如無痕模式）。') :
+    p.controlled ? layer('ok', 'Service Worker', '已接手這個網頁。') : layer('warn', 'Service Worker', '還沒接手這個網頁（第一次開啟或強制重新整理時會這樣）。'));
+  L.push(!p.persistSupported ? layer('off', '資料保存', '這個瀏覽器不能查詢。') :
+    p.persisted ? layer('ok', '資料保存：已受保護', '本機音樂和設定在空間不足時不會優先被清掉。') :
+    layer('warn', '資料保存：一般', p.standalone ? '已向系統申請保護，由系統決定是否核准。' : '從主畫面開啟時會自動向系統申請保護。'));
+  L.push(layer('off', 'YouTube 背景播放', '鎖螢幕或切到別的 App 時，YouTube 歌曲會暫停：這是 YouTube 的規定（背景播放是 YouTube Premium 的功能）。本機音樂可以在背景繼續播。'));
+  $('pwa').innerHTML = L.join('');
+}
 function layer(cls, title, txt) { return '<div class="layer"><span class="dot ' + cls + '"></span><div><b>' + esc(title) + '</b><span>' + esc(txt) + '</span></div></div>'; }
 const SWSTATE = { installing: '安裝中', installed: '安裝完成', waiting: '等待啟動', activating: '啟動中', activated: '已啟動', redundant: '已被新版取代', none: '尚未註冊' };
 function renderStatus() {
@@ -82,9 +98,10 @@ function renderStatus() {
         : '第一次開啟網站時會先安裝；裝好會直接接手，不用重新整理，也不會打斷播放。接手前，圖片和程式這類資源還擋不到。'));
     } else if (!sw.pong) L.push(layer('warn', 'Service Worker：已接手', '正在確認它有沒有收到防護設定…'));
     else if (!sw.synced) L.push(layer('warn', 'Service Worker：同步設定中', '已接手，正在把最新的設定（第 ' + c.rev + ' 版）交給它。'));
+    else if (sw.rulesMatch === false) L.push(layer('warn', 'Service Worker：規則是舊版', '它用的是規則 ' + (sw.rules || '未知') + '，網頁是 ' + S.version + '。已經請瀏覽器下載新版，關掉網站再打開就會更新。'));
     else L.push(layer('ok', 'Service Worker：已接手', '已生效：圖片、程式等資源會在連線前檢查。設定第 ' + c.rev + ' 版已同步，規則版本 ' + (sw.pong.rules || '—') + '。'));
     L.push(layer(c.clean || c.ads ? 'ok' : 'off', '網頁元素清理', c.clean || c.ads ? '已生效：只隱藏本網站自己的廣告版位和干擾元素，播放器受保護。' : '廣告管理和元素清理都關著。'));
-    const full = sw && sw.supported && sw.controlled && sw.synced;
+    const full = sw && sw.supported && sw.controlled && sw.synced && sw.rulesMatch !== false;
     if (full) { dot = 'ok'; title = '防護中'; detail = '三層防護都在運作。YouTube 官方播放器和它的廣告不受影響。'; }
     else if (sw && !sw.supported) { dot = 'warn'; title = '部分防護中'; detail = '這個瀏覽器不能用 Service Worker，只有頁面請求防護和元素清理在運作。'; }
     else {
@@ -104,10 +121,12 @@ function renderHome() {
   const st = S.stats(), d = st.day;
   $('today').textContent = d.date.slice(5).replace('-', '/');
   $('nObs').textContent = d.observed; $('nFlag').textContent = d.flagged; $('nBlk').textContent = d.blocked; $('nAllow').textContent = d.allowed;
+  $('nWhite').textContent = d.white || 0; $('nOpaque').textContent = d.opaque || 0;
   $('nBlkBox').classList.toggle('zero', !d.blocked);
   const since = new Date(st.since); 
-  $('sumNote').textContent = '從 ' + (since.getMonth() + 1) + '/' + since.getDate() + ' 開始累計：觀察 ' + st.observed + '、判定不必要 ' + st.flagged + '、實際阻擋 ' + st.blocked + '、放行 ' + st.allowed + '。' +
-    (st.blocked ? '' : '網站本身沒有放追蹤器和廣告，阻擋數是 0 是正常的。');
+  $('sumNote').textContent = '從 ' + (since.getMonth() + 1) + '/' + since.getDate() + ' 開始累計：觀察 ' + st.observed + '、判定不必要 ' + st.flagged + '、實際阻擋 ' + st.blocked + '、放行 ' + st.allowed + '（其中白名單 ' + (st.white || 0) + '）、無法檢查的 iframe ' + (st.opaque || 0) + '。' +
+    (st.blocked ? '' : '網站本身沒有放追蹤器和廣告，阻擋數是 0 是正常的。') +
+    '「無法檢查」主要是 YouTube 播放器：它裡面的廣告和請求網頁看不到、也不會擋，所以從不算進阻擋。';
   $('recent').innerHTML = logItems(S.log().filter(e => e.k !== 'rule').slice(-6).reverse());
 }
 
