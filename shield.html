@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Immersive Shield</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/shield.css?v=1"><script src="js/lock.js?v=2"></script>
+</head><body>
+
+<header class="top">
+  <div class="brand" id="brand"><i></i>Immersive Shield</div>
+  <a class="pill" href="./">音樂</a>
+  <a class="pill" href="video/">影片</a>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="控制台分頁">
+  <button role="tab" data-tab="home" aria-selected="true">總覽</button>
+  <button role="tab" data-tab="opts" aria-selected="false">開關</button>
+  <button role="tab" data-tab="lists" aria-selected="false">名單</button>
+  <button role="tab" data-tab="log" aria-selected="false">紀錄</button>
+  <button role="tab" data-tab="adv" aria-selected="false">進階</button>
+</nav>
+
+<main>
+  <!-- 總覽 -->
+  <section id="t-home" role="tabpanel">
+    <div class="card hero">
+      <div class="row1">
+        <div><h1>防護總開關</h1><div class="state"><span class="dot" id="stDot"></span><span id="stTitle">檢查中…</span></div></div>
+        <button class="sw" role="switch" id="swOn" aria-checked="false" aria-label="防護總開關"></button>
+      </div>
+      <p class="detail" id="stDetail"></p>
+      <div class="layers" id="layers"></div>
+      <div class="btns" id="stBtns"></div>
+    </div>
+
+    <h2>今天（<span id="today"></span>）</h2>
+    <div class="nums">
+      <div class="num"><b id="nObs">0</b><span>觀察到的請求</span></div>
+      <div class="num"><b id="nFlag">0</b><span>判定為不必要</span></div>
+      <div class="num blk" id="nBlkBox"><b id="nBlk">0</b><span>實際阻擋</span></div>
+      <div class="num"><b id="nAllow">0</b><span>放行</span></div>
+    </div>
+    <p class="note" id="sumNote"></p>
+
+    <h2>最近防護活動</h2>
+    <div class="card"><ul class="log" id="recent"></ul>
+      <div class="btns"><button class="btn sm" data-go="log">查看全部紀錄</button></div></div>
+  </section>
+
+  <!-- 防護開關 -->
+  <section id="t-opts" role="tabpanel" hidden>
+    <h2>防護功能</h2>
+    <div class="card" id="opts"></div>
+    <p class="note" id="optsNote">每個開關一改就立刻生效，同時套用到已經開著的音樂、影片分頁。YouTube 官方播放器和它自己的廣告不受這些開關影響。</p>
+  </section>
+
+  <!-- 黑白名單 -->
+  <section id="t-lists" role="tabpanel" hidden>
+    <h2>黑名單（一定擋下）</h2>
+    <div class="card">
+      <form class="add" id="fBlack"><input class="field" id="inBlack" placeholder="例如 tracker.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="要加入黑名單的網域"><button class="btn solid">加入</button></form>
+      <div class="msg" id="mBlack" role="status"></div>
+      <ul class="list" id="lBlack"></ul>
+    </div>
+    <p class="note">黑名單只看總開關：總開關開著就擋。子網域也算，例如加 example.com 會一起擋 ads.example.com。必要服務和本網站自己的網域不能加。</p>
+
+    <h2>白名單（一定放行）</h2>
+    <div class="card">
+      <form class="add" id="fWhite"><input class="field" id="inWhite" placeholder="例如 cdn.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="要加入白名單的網域"><button class="btn solid">加入</button></form>
+      <div class="msg" id="mWhite" role="status"></div>
+      <ul class="list" id="lWhite"></ul>
+    </div>
+    <p class="note">內建追蹤器清單擋錯了某個網域時，加到白名單就會放行。</p>
+
+    <h2>內建保護（永遠放行，不能移除）</h2>
+    <div class="card"><ul class="list prot" id="lProt" style="margin-top:0"></ul></div>
+    <p class="note">這些是播放器、歌詞、登入和網站本身需要的服務，任何黑名單、追蹤器清單或開關都擋不到。</p>
+
+    <h2>試試看：這個網址會被擋嗎？</h2>
+    <div class="card">
+      <form class="add" id="fTest"><input class="field" id="inTest" placeholder="貼上網址或網域" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="要測試的網址"><button class="btn">判斷</button></form>
+      <div id="verdict"></div>
+    </div>
+
+    <details><summary>內建追蹤器與廣告清單</summary><div id="trk"></div></details>
+  </section>
+
+  <!-- 活動紀錄 -->
+  <section id="t-log" role="tabpanel" hidden>
+    <h2>防護活動紀錄</h2>
+    <div class="seg" id="logSeg" role="group" aria-label="篩選紀錄">
+      <button data-f="all" aria-pressed="true">全部</button>
+      <button data-f="seen" aria-pressed="false">觀察・放行</button>
+      <button data-f="flagged" aria-pressed="false">判定未擋</button>
+      <button data-f="blocked" aria-pressed="false">實際阻擋</button>
+      <button data-f="cfg" aria-pressed="false">設定與規則</button>
+    </div>
+    <div class="card"><ul class="log" id="logAll"></ul></div>
+    <p class="note">「觀察」是看到請求、放行；「判定未擋」是規則認為不必要，但開關關著或防護還在初始化，這次沒有擋到；「實際阻擋」是真的沒讓它連出去。每個第三方網域每次開網頁只記一筆觀察，網址後面的參數不會記錄。</p>
+
+    <h2>觀察到的第三方網域</h2>
+    <div class="card"><ul class="list hosts" id="hosts" style="margin-top:0"></ul></div>
+
+    <div class="btns"><button class="btn danger" id="clearStats">清除紀錄與統計</button></div>
+  </section>
+
+  <!-- 進階 -->
+  <section id="t-adv" role="tabpanel" hidden>
+    <h2>自訂清理規則（CSS 選擇器）</h2>
+    <div class="card">
+      <form class="add" id="fCss"><input class="field" id="inCss" placeholder="例如 .promo-banner" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="CSS 選擇器"><button class="btn solid">加入</button></form>
+      <div class="seg" id="cssCat" style="margin:10px 0 0" role="group" aria-label="規則類別"><button data-c="clean" aria-pressed="true">干擾元素</button><button data-c="ads" aria-pressed="false">廣告版位</button></div>
+      <div class="msg" id="mCss" role="status"></div>
+      <ul class="list" id="lCss"></ul>
+    </div>
+    <p class="note">只會隱藏本網站自己網頁上的元素。會蓋到播放器、播放按鈕、歌詞或主要介面的規則會被拒絕。</p>
+
+    <h2>內建清理規則</h2>
+    <div class="card"><div id="builtin"></div></div>
+
+    <h2>規則實際效果（各頁最後一次套用）</h2>
+    <div class="card" id="ruleRes"></div>
+
+    <h2>設定版本紀錄</h2>
+    <div class="card"><ul class="list" id="hist" style="margin-top:0"></ul></div>
+    <div class="btns"><button class="btn" id="resetBtn">恢復預設設定</button></div>
+
+    <h2>離線快取</h2>
+    <div class="card"><div id="cache" class="muted">讀取中…</div>
+      <div class="btns"><button class="btn sm" id="clearCache">清除離線快取</button></div></div>
+
+    <h2>防護範圍說明</h2>
+    <div class="card muted" style="font-size:14.5px">
+      <p style="margin-top:0">Shield 只管本網站自己的網頁：網頁自己發出的請求、網頁載入的圖片和程式、網頁上的元素。</p>
+      <p>YouTube 官方播放器在獨立的 iframe 裡，裡面的請求和廣告瀏覽器不讓網頁碰，Shield 不攔截、也不修改播放器。要擋那些需要瀏覽器擴充功能（例如 uBlock Origin Lite），網頁做不到。</p>
+      <p style="margin-bottom:0">統計只來自這台裝置上實際發生的事件，不會上傳，也不會補假數字。網站本來就沒有放追蹤器或廣告，所以「實際阻擋」大多是 0。</p>
+    </div>
+    <p class="note" id="ver"></p>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/shield-rules.js?v=2"></script>
+<script src="js/shield.js?v=2"></script>
+<script src="js/shield-ui.js?v=1"></script>
+</body></html>
