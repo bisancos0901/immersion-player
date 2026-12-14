@@ -9,7 +9,7 @@ const fmt=s=>{if(!isFinite(s)||s<0)s=0;s=Math.floor(s);return Math.floor(s/60)+'
 const app=$('#app'),ly=$('#ly'),lyin=$('#lyin');
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)};
 const banner=m=>{const b=$('#banner');b.textContent=m;b.classList.add('on')};
-const thumb=(id,q='mqdefault')=>`https://i.ytimg.com/vi/${id}/${q}.jpg`;
+const thumb=(id,q='mqdefault')=>/^lc_/.test(id)?(window.IMM_LOCAL?IMM_LOCAL.cover(id):''):`https://i.ytimg.com/vi/${id}/${q}.jpg`;
 const decodeHTML=s=>new DOMParser().parseFromString(String(s),'text/html').documentElement.textContent;
 
 /* ---------- 連結解析 ---------- */
@@ -77,10 +77,10 @@ function syncPlay(){
 }
 
 /* ---------- 佇列 ---------- */
-const Q=store.get('q',[]).filter(x=>x&&/^[\w-]{11}$/.test(x.id));let cur=Math.min(store.get('cur',0),Q.length-1);
+const Q=store.get('q',[]).filter(x=>x&&(/^[\w-]{11}$/.test(x.id)||/^lc_[\w-]{6,}$/.test(x.id)));let cur=Math.min(store.get('cur',0),Q.length-1);
 const saveQ=()=>{store.set('q',Q.map(({id,title,author,bad,st,sa})=>({id,title,author,bad,st,sa})));store.set('cur',cur)};
 let makeP=null;
-const ensure=(id,start,autoplay)=>makeP||(makeP=makePlayer(id,start,autoplay));
+const ensure=(id,start,autoplay)=>makeP||(makeP=makePlayer(/^lc_/.test(id||'')?'':id,start,autoplay));
 function load(i,play,start){
   if(!Q.length)return;cur=(i+Q.length)%Q.length;const it=Q[cur];lyrFor=null;listened=0;counted=false;saveQ();showTrack(it);renderQueue();
   if(!ready){const first=!makeP;ensure(it.id,start,play).then(()=>{if(!first||Q[cur]!==it){if(play)player.loadVideoById({videoId:Q[cur].id,startSeconds:start||0});else player.cueVideoById({videoId:Q[cur].id,startSeconds:start||0})}if(play)setTimeout(()=>{if(yts!==1&&yts!==3)toast('手機上如果沒有聲音，點一下影片開始播放')},1800)}).catch(()=>{});return}
