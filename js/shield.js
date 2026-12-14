@@ -6,7 +6,8 @@
    ‧ 清理：用 CSS 隱藏本網站自己的廣告版位和干擾元素；主要介面與播放器受保護，規則蓋不到。
    ‧ 非必要資源：播放器以外的圖片延後到快捲到時才載入、降低下載優先順序。
    ‧ 效能：同時間重複的相同請求只送一次；網頁在背景時，清理工作延到回到前景再做。
-   ‧ 統計分三種：觀察到、判定為不必要、真正擋下。好幾個分頁同時開著也會正確加總，不會互相蓋掉。
+   ‧ 統計分開記：觀察到、判定為不必要、真正擋下、放行（其中因白名單放行另計）、無法檢查的跨來源 iframe。
+     好幾個分頁同時開著也會正確加總，不會互相蓋掉。YouTube 播放器裡面的請求看不到，絕不算進阻擋。
    這個檔案任何地方出錯都只會讓防護停用，不會影響音樂播放。 */
 (() => {
 'use strict';
@@ -24,11 +25,13 @@ const BASE = (() => { try { return new URL('../', ME || location.href).href; } c
 
 let cfg = R.fix(load(K.cfg, null));
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const NUMS = ['observed', 'flagged', 'blocked', 'allowed', 'merged', 'lazy'];
+/* white：因白名單放行（allowed 的一部分）；opaque：跨來源 iframe（例如 YouTube 播放器），裡面的請求網頁看不到、無法檢查 */
+const NUMS = ['observed', 'flagged', 'blocked', 'allowed', 'white', 'opaque', 'merged', 'lazy'];
+const DAYK = ['observed', 'flagged', 'blocked', 'allowed', 'white', 'opaque'];
 const MAPS = ['byCat', 'blockedByCat', 'byLayer'];
-const zeroDay = date => ({ date, observed: 0, flagged: 0, blocked: 0, allowed: 0 });
-const fresh = () => ({ since: Date.now(), observed: 0, flagged: 0, blocked: 0, allowed: 0, merged: 0, lazy: 0, byCat: {}, blockedByCat: {}, byLayer: {}, hosts: {}, day: zeroDay(today()) });
-const emptyDelta = () => ({ observed: 0, flagged: 0, blocked: 0, allowed: 0, merged: 0, lazy: 0, byCat: {}, blockedByCat: {}, byLayer: {}, hosts: {}, days: {} });
+const zeroDay = date => ({ date, observed: 0, flagged: 0, blocked: 0, allowed: 0, white: 0, opaque: 0 });
+const fresh = () => ({ since: Date.now(), observed: 0, flagged: 0, blocked: 0, allowed: 0, white: 0, opaque: 0, merged: 0, lazy: 0, byCat: {}, blockedByCat: {}, byLayer: {}, hosts: {}, day: zeroDay(today()) });
+const emptyDelta = () => ({ observed: 0, flagged: 0, blocked: 0, allowed: 0, white: 0, opaque: 0, merged: 0, lazy: 0, byCat: {}, blockedByCat: {}, byLayer: {}, hosts: {}, days: {} });
 /* 這個分頁還沒寫進 localStorage 的增量。寫入時先讀出最新的總數再加上去，所以好幾個分頁不會互相蓋掉 */
 let pend = emptyDelta(), pendLog = [];
 let dirty = false;
@@ -44,8 +47,8 @@ function merge(base, d) {
   for (const [h, v] of Object.entries(d.hosts)) { const o = s.hosts[h] || { n: 0, cat: v.cat }; s.hosts[h] = { n: o.n + v.n, cat: v.cat }; }
   const hs = Object.keys(s.hosts); if (hs.length > 80) hs.sort((a, b) => s.hosts[a].n - s.hosts[b].n).slice(0, hs.length - 80).forEach(h => delete s.hosts[h]);
   const t = today();
-  s.day = s.day && s.day.date === t ? Object.assign({}, s.day) : zeroDay(t);
-  for (const [date, v] of Object.entries(d.days)) if (date === t) for (const k of ['observed', 'flagged', 'blocked', 'allowed']) s.day[k] += v[k];
+  s.day = s.day && s.day.date === t ? Object.assign(zeroDay(t), s.day) : zeroDay(t);
+  for (const [date, v] of Object.entries(d.days)) if (date === t) for (const k of DAYK) s.day[k] += v[k] || 0;
   return s;
 }
 const hasPend = () => pendLog.length || NUMS.some(k => pend[k]) || Object.keys(pend.days).length;
@@ -86,6 +89,7 @@ function observed(p, c, how) {
     else if (how === 'loaded' && !swOn()) addLog('flagged', { host: p.host, path: p.path, cat: c.cat, rule: c.rule || '', why: 'init' });
   } else {
     bump('allowed');
+    if (c.cat === 'white') bump('white');
     /* 第三方網域：每個網域每次開網頁記一筆，讓紀錄看得到「觀察到、放行」 */
     if (!p.self && !seenHosts.has(p.host)) { seenHosts.add(p.host); addLog('seen', { host: p.host, path: p.path, cat: c.cat, rule: c.rule || '' }); }
   }
@@ -106,6 +110,29 @@ try {
   } catch (e) { } } }).observe({ type: 'resource', buffered: true });
 } catch (e) { }
 
+/* 跨來源 iframe（例如 YouTube 播放器）：只能看到「有一個 iframe 被載入」，裡面的請求和廣告都看不到。
+   每個 iframe 每個網址記一次「無法檢查」，不算進阻擋，也不假裝檢查過裡面。 */
+let opaqueSeen = new WeakMap();
+function opaqueFrame(el) {
+  try {
+    const src = el.getAttribute('src'); if (!src) return;
+    const p = parse(src); if (!p.ok || p.self) return;
+    const key = p.host + p.path; if (opaqueSeen.get(el) === key) return; opaqueSeen.set(el, key);
+    const c = R.classify(p.host, cfg); if (c.block && cfg.on) return;
+    bump('opaque'); addLog('opaque', { host: p.host, path: p.path, cat: c.cat, rule: c.rule || '' }); changed();
+  } catch (e) { }
+}
+try {
+  new MutationObserver(ms => { for (const m of ms) {
+    if (m.type === 'attributes') { if (m.target.tagName === 'IFRAME') setTimeout(() => opaqueFrame(m.target), 0); continue; }
+    for (const n of m.addedNodes) { if (n.nodeType !== 1) continue;
+      const list = n.tagName === 'IFRAME' ? [n] : n.querySelectorAll ? n.querySelectorAll('iframe') : [];
+      for (const f of list) setTimeout(() => opaqueFrame(f), 0); }
+  } }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  const scan = () => document.querySelectorAll('iframe').forEach(opaqueFrame);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
+} catch (e) { }
+
 /* ---------- 第 2 層：網頁自己發出的請求（一開網頁就生效） ---------- */
 const oFetch = window.fetch;
 const inflight = new Map();
@@ -120,12 +147,18 @@ if (typeof oFetch === 'function') {
       try {
         const key = new URL(input, location.href).href;
         const was = inflight.get(key);
-        if (was) { pend.merged++; changed(); return was.then(r => r.clone()); }
-        const p = oFetch.apply(window, arguments);
-        inflight.set(key, p);
-        const done = () => { if (inflight.get(key) === p) inflight.delete(key); };
-        p.then(done, done);
-        return p.then(r => r.clone());
+        /* 後來的人排隊，等第一個回來時各拿一份複本；沒有人排隊就不複製，不會多佔記憶體 */
+        if (was) { pend.merged++; changed(); return new Promise((ok, no) => was.push([ok, no])); }
+        const wait = []; inflight.set(key, wait);
+        return oFetch.apply(window, arguments).then(r => {
+          if (inflight.get(key) === wait) inflight.delete(key);
+          for (const [ok] of wait) { try { ok(r.clone()); } catch (e) { } }
+          return r;
+        }, err => {
+          if (inflight.get(key) === wait) inflight.delete(key);
+          for (const [, no] of wait) no(err);
+          throw err;
+        });
       } catch (e) { }
     }
     return oFetch.apply(window, arguments);
@@ -167,6 +200,9 @@ if (SW) {
   if (document.readyState === 'complete') reg(); else addEventListener('load', reg);
 }
 pushSW();
+let updAsked = 0;
+function askUpdate() { if (Date.now() - updAsked < 60000) return; updAsked = Date.now();
+  try { SW.getRegistration(BASE || undefined).then(r => r && r.update()).catch(() => { }); } catch (e) { } }
 function ping(ms) {
   return new Promise(res => {
     if (!SW || !SW.controller) return res(null);
@@ -188,7 +224,21 @@ async function swInfo() {
     o.pong = await ping(1500);
     if (o.pong && o.pong.rev === cfg.rev && o.pong.on === cfg.on) o.synced = true;
     else if (o.pong) pushSW();
+    /* Service Worker 用的規則版本和網頁不一樣（舊版還沒更新）：照實回報，並請瀏覽器去檢查新版 */
+    if (o.pong) { o.rules = o.pong.rules; o.rulesMatch = o.pong.rules === R.VERSION; if (!o.rulesMatch) askUpdate(); }
   }
+  return o;
+}
+
+/* ---------- iOS PWA 狀態 ---------- */
+const UA = navigator.userAgent || '';
+const isIOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const standalone = () => { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) { return false; } };
+/* 從主畫面開啟時，請系統把這個網站的資料（本機音樂、設定）列為「持久保存」，空間不足時比較不會被清掉。不會跳出任何詢問視窗（Safari、Chrome） */
+if (standalone()) { try { navigator.storage && navigator.storage.persisted && navigator.storage.persisted().then(p => { if (!p && navigator.storage.persist) navigator.storage.persist().catch(() => { }); }).catch(() => { }); } catch (e) { } }
+async function pwaInfo() {
+  const o = { ios: isIOS, standalone: standalone(), sw: !!SW, controlled: swOn(), persisted: null, persistSupported: !!(navigator.storage && navigator.storage.persisted) };
+  try { if (o.persistSupported) o.persisted = await navigator.storage.persisted(); } catch (e) { }
   return o;
 }
 
@@ -291,7 +341,7 @@ function commit(next, what) {
 /* 另一個分頁（例如防護控制台）改了設定或統計：這裡跟著更新 */
 addEventListener('storage', e => { try {
   if (e.key === K.cfg) { cfg = R.fix(load(K.cfg, null)); applyCss(); applyRes(); pushSW(); notify(); }
-  if (e.key === K.st && !e.newValue) { pend = emptyDelta(); pendLog = []; seen.clear(); seenHosts.clear(); notify(); }
+  if (e.key === K.st && !e.newValue) { pend = emptyDelta(); pendLog = []; seen.clear(); seenHosts.clear(); opaqueSeen = new WeakMap(); setTimeout(() => { document.querySelectorAll('iframe').forEach(opaqueFrame); flush(); }, 0); notify(); }
   else if (e.key === K.st || e.key === K.log) notify();
 } catch (x) { } });
 
@@ -320,7 +370,7 @@ window.IMM_SHIELD = {
   history: () => load(K.hist, []),
   classify: u => { const p = parse(u); if (!p.ok) return null; return p.self ? { cat: 'self', flag: false, block: false, rule: '' } : R.classify(p.host, cfg); },
   swState: () => !SW ? 'unsupported' : SW.controller ? 'active' : 'waiting',
-  swInfo, ping,
+  swInfo, ping, pwaInfo,
   onChange: f => { listeners.add(f); return () => listeners.delete(f); },
   set(patch) { const n = Object.assign({}, cfg);
     const said = []; for (const k of Object.keys(NAMES)) if (k in patch) { n[k] = !!patch[k]; said.push(NAMES[k] + (n[k] ? '開啟' : '關閉')); }
@@ -346,7 +396,7 @@ window.IMM_SHIELD = {
   toggleBuiltin(id, on) { const off = cfg.off.filter(x => x !== id); if (!on) off.push(id); commit(Object.assign({}, cfg, { off }), (on ? '啟用' : '停用') + '內建規則 ' + id); return ok(true, ''); },
   restore(rev) { const h = load(K.hist, []).find(x => x.rev === rev); if (!h) return ok(false, '找不到這個版本'); commit(h.cfg, '還原到第 ' + rev + ' 版'); return ok(true, ''); },
   reset() { commit(Object.assign({}, R.DEFAULTS), '恢復預設設定'); return ok(true, ''); },
-  clearStats() { pend = emptyDelta(); pendLog = []; seen.clear(); seenHosts.clear(); dirty = false; try { localStorage.removeItem(K.st); localStorage.removeItem(K.log); localStorage.removeItem(K.rules); } catch (e) { } lastSig = ''; applyCss(); notify(); return ok(true, ''); },
+  clearStats() { pend = emptyDelta(); pendLog = []; seen.clear(); seenHosts.clear(); opaqueSeen = new WeakMap(); setTimeout(() => document.querySelectorAll('iframe').forEach(opaqueFrame), 0); dirty = false; try { localStorage.removeItem(K.st); localStorage.removeItem(K.log); localStorage.removeItem(K.rules); } catch (e) { } lastSig = ''; applyCss(); notify(); return ok(true, ''); },
   flush: () => { dirty = true; flush(); },
   async cacheInfo() { const out = { caches: [], usage: null, quota: null };
     try { if (window.caches) for (const k of await caches.keys()) { const c = await caches.open(k); out.caches.push({ name: k, items: (await c.keys()).length }); } } catch (e) { }
