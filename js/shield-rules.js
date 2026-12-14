@@ -4,7 +4,7 @@
    ‧ 其他第三方網域：只記錄，不擋（不會因為「是第三方」就封鎖） */
 self.IMM_SHIELD_RULES = (() => {
 'use strict';
-const VERSION = '2026.12.14-1';
+const VERSION = '2026.12.14-2';
 
 /* 必要服務（依現有程式碼逐一確認過用途） */
 const ESSENTIAL = [
@@ -50,18 +50,19 @@ const BUILTIN_CSS = [
 /* 這些是播放器和主要介面，任何清理規則都不能把它們藏起來 */
 const PROTECTED = 'html,body,iframe,video,audio,#app,.np,#vid,#yt,#playBtn,#prevBtn,#nextBtn,#pos,#vol,#ttl,#who,.top,.trans,.seek,#ly,.sheet,.scrim,#toast,#plTabs,#plList,#qList,main';
 
-const DEFAULTS = { v: 1, on: true, ads: true, trackers: true, clean: true, perf: true, white: [], black: [], css: [], off: [], rev: 0 };
+const DEFAULTS = { v: 1, on: true, ads: true, trackers: true, clean: true, res: true, perf: true, white: [], black: [], css: [], off: [], rev: 0 };
 
 const norm = d => String(d || '').trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[\/:?#].*$/, '').replace(/^\*\./, '').replace(/^\.+|\.+$/g, '');
 const validDomain = d => /^(?=.{3,253}$)([a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(d);
 const match = (h, d) => h === d || h.endsWith('.' + d);
 const essentialOf = h => ESSENTIAL.find(e => match(h, e.d)) || null;
 const trackerCat = h => { for (const c in TRACKERS) if (TRACKERS[c].some(d => match(h, d))) return c; return null; };
+const trackerRule = h => { for (const c in TRACKERS) { const d = TRACKERS[c].find(x => match(h, x)); if (d) return d; } return ''; };
 
 /* 把設定整理成安全的格式（壞掉的、重複的、不合格的項目都丟掉） */
 function fix(c) {
   c = Object.assign({}, DEFAULTS, c && typeof c === 'object' ? c : {});
-  for (const k of ['on', 'ads', 'trackers', 'clean', 'perf']) c[k] = c[k] !== false;
+  for (const k of ['on', 'ads', 'trackers', 'clean', 'res', 'perf']) c[k] = c[k] !== false;
   const doms = a => [...new Set((Array.isArray(a) ? a : []).map(norm).filter(validDomain))].slice(0, 300);
   c.white = doms(c.white); c.black = doms(c.black);
   c.css = (Array.isArray(c.css) ? c.css : []).filter(r => r && typeof r.sel === 'string' && r.sel.trim() && r.sel.length <= 300)
@@ -71,19 +72,21 @@ function fix(c) {
   return c;
 }
 
-/* 判斷一個網域：flag = 判定為不必要；block = 依目前開關真的要擋 */
+/* 判斷一個網域：flag = 判定為不必要；block = 依目前開關真的要擋；rule = 符合的那一條規則（網域） */
 function classify(host, cfg) {
   host = String(host || '').toLowerCase();
   cfg = cfg || DEFAULTS;
-  if (!host) return { cat: 'other', flag: false, block: false };
+  if (!host) return { cat: 'other', flag: false, block: false, rule: '' };
   const e = essentialOf(host);
-  if (e) return { cat: 'essential', flag: false, block: false, why: e.why };
-  if ((cfg.white || []).some(d => match(host, d))) return { cat: 'white', flag: false, block: false };
-  if ((cfg.black || []).some(d => match(host, d))) return { cat: 'custom', flag: true, block: !!cfg.on };
+  if (e) return { cat: 'essential', flag: false, block: false, why: e.why, rule: e.d };
+  const w = (cfg.white || []).find(d => match(host, d));
+  if (w) return { cat: 'white', flag: false, block: false, rule: w };
+  const b = (cfg.black || []).find(d => match(host, d));
+  if (b) return { cat: 'custom', flag: true, block: !!cfg.on, rule: b };
   const t = trackerCat(host);
-  if (t) return { cat: t, flag: true, block: !!cfg.on && (t === 'ads' ? !!cfg.ads : !!cfg.trackers) };
-  return { cat: 'other', flag: false, block: false };
+  if (t) return { cat: t, flag: true, block: !!cfg.on && (t === 'ads' ? !!cfg.ads : !!cfg.trackers), rule: trackerRule(host) };
+  return { cat: 'other', flag: false, block: false, rule: '' };
 }
 
-return { VERSION, ESSENTIAL, TRACKERS, CAT_NAME, BUILTIN_CSS, PROTECTED, DEFAULTS, norm, validDomain, match, essentialOf, trackerCat, fix, classify };
+return { VERSION, ESSENTIAL, trackerRule, TRACKERS, CAT_NAME, BUILTIN_CSS, PROTECTED, DEFAULTS, norm, validDomain, match, essentialOf, trackerCat, fix, classify };
 })();
