@@ -65,35 +65,23 @@ function tick(){const L=$('#slLeft');b.style.color=sleep?'#ffd77a':'';
   if(left<=30&&ready){try{if(fadeBase==null)fadeBase=player.getVolume();player.setVolume(Math.round(fadeBase*Math.max(0,left)/30))}catch(e){}}}
 setInterval(tick,500);}
 
-/* ---------- 封面 / MV 左右滑動 ---------- */
+/* ---------- 封面（V3：YouTube 播放器永遠完整可見，封面縮小放在歌名旁邊） ----------
+   YouTube 規定播放器不能被蓋住、不能藏起來播放，所以不再用「封面蓋住影片」的切換模式。
+   本機歌曲時 YouTube 已暫停，大封面才會顯示在影片位置（見 17.js 的 .vid.lc）。 */
 {if(prefs.pip){prefs.pip=false;savePrefs()}
 const st=document.createElement('style');st.textContent=`
-.vid .cov,.vid iframe,.vid #yt{transition:left .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),border-radius .38s}
-.cov{position:absolute;top:0;bottom:0;left:-92%;width:88%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;z-index:2}
+.cov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;overflow:hidden;background:#000;z-index:2}
+.vid.lc .cov{display:flex}
 .cov::before{content:"";position:absolute;inset:-30px;background:var(--bg) center/cover no-repeat;filter:blur(26px) brightness(.5)}
 .cov img{position:relative;height:86%;aspect-ratio:1;object-fit:cover;border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.65)}
-.vid.covermode .cov{left:0;border-radius:0 12px 12px 0}
-.vid.covermode iframe,.vid.covermode #yt{left:91%!important;width:88%!important;inset:0 auto 0 91%!important;border-radius:12px 0 0 12px}
-.swz{position:absolute;top:0;bottom:22px;z-index:4;touch-action:pan-y}
-.vid.covermode .swz{left:0;right:0}
-.vid:not(.covermode) .swz{left:0;width:16%}
-.dots{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);z-index:5;display:flex;gap:7px}
-.dots button{width:7px;height:7px;padding:0;border:0;border-radius:99px;background:rgba(255,255,255,.45);transition:width .3s,background .3s;cursor:pointer}
-.dots button.on{width:18px;background:#fff}`;
+.meta .mcov{width:54px;height:54px;flex:none;border-radius:9px;object-fit:cover;background:#222;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.meta .mcov[hidden]{display:none}
+.app[data-view=lyrics] .meta .mcov{width:42px;height:42px;border-radius:7px}`;
 document.head.appendChild(st);
 const vid=$('#vid'),cv=document.createElement('div');cv.className='cov';cv.innerHTML='<img alt="專輯封面">';vid.appendChild(cv);
-const img=cv.querySelector('img'),sw=document.createElement('div');sw.className='swz';vid.appendChild(sw);
-const dots=document.createElement('div');dots.className='dots';dots.innerHTML='<button aria-label="封面"></button><button aria-label="MV"></button>';vid.appendChild(dots);
-let mode=store.get('vmode','cover');
-const apply=()=>{vid.classList.toggle('covermode',mode==='cover');dots.children[0].classList.toggle('on',mode==='cover');dots.children[1].classList.toggle('on',mode!=='cover')};
-const go=m=>{if(m===mode)return;mode=m;store.set('vmode',mode);apply()};
-dots.children[0].onclick=e=>{e.stopPropagation();go('cover')};dots.children[1].onclick=e=>{e.stopPropagation();go('mv')};
-let x0=null,y0=0;
-sw.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
-sw.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
-  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))go(dx<0?'mv':'cover');});
-sw.addEventListener('mousedown',e=>{x0=e.clientX;y0=e.clientY});
-sw.addEventListener('mouseup',e=>{if(x0==null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)go(dx<0?'mv':'cover');else if(mode==='cover'&&e.clientX>vid.getBoundingClientRect().right-vid.clientWidth*.12)go('mv')});
+const img=cv.querySelector('img');
+const mini=document.createElement('img');mini.className='mcov';mini.id='miniCov';mini.alt='專輯封面';mini.hidden=true;
+mini.onerror=()=>{mini.hidden=true};$('.meta').prepend(mini);
 const artC=store.get('art',{});let artFor='';
 async function art(it){
   if(artC[it.id]!==undefined)return artC[it.id];let url='';
@@ -104,13 +92,14 @@ async function art(it){
   }catch(e){return ''}
   artC[it.id]=url;const k=Object.keys(artC);if(k.length>400)delete artC[k[0]];store.set('art',artC);return url;
 }
-const show=u=>{img.src=u;cv.style.setProperty('--bg',`url("${u}")`)};
+const show=u=>{img.src=u;cv.style.setProperty('--bg',`url("${u}")`);
+  /* 小封面：YouTube 的 hqdefault 有上下黑邊，改用沒有黑邊的 mqdefault */
+  if(u){mini.hidden=false;mini.src=u.replace(/\/hqdefault\.jpg$/,'/mqdefault.jpg')}else mini.hidden=true};
 async function upd(){const it=Q[cur];if(!it)return;const key=it.id+'|'+(it.title||'');if(key===artFor)return;artFor=key;
   show(thumb(it.id,'hqdefault'));if(!it.title)return;const u=await art(it);if(u&&Q[cur]===it)show(u);meta(it,u)}
 function meta(it,u){if(!('mediaSession' in navigator))return;try{navigator.mediaSession.metadata=new MediaMetadata({title:it.st||it.title||'',artist:it.sa||it.author||'',artwork:[{src:u||thumb(it.id,'hqdefault'),sizes:'600x600'}]})}catch(e){}}
 if('mediaSession' in navigator){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
   h('play',()=>{if(ready)player.playVideo()});h('pause',()=>{if(ready)player.pauseVideo()});h('nexttrack',goNext);h('previoustrack',goPrev);}
-/* 切到背景時盡量讓它繼續播 */
-let wasPlaying=false;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){wasPlaying=playing();if(wasPlaying)[300,1200,2500].forEach(t=>setTimeout(()=>{try{if(yts!==1)player.playVideo()}catch(e){}},t))}});
-setInterval(upd,800);apply();}
+/* 切到背景：不再強制 YouTube 繼續播放。YouTube 規定不能在背景播放它的內容（那是 YouTube Premium 的功能）；
+   iOS 在背景暫停 YouTube 是正常的。本機音樂（HTML5 Audio）不受影響，可以背景播放。 */
+setInterval(upd,800);}
