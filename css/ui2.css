@@ -1,0 +1,115 @@
+/* Immersive music：新版面（Spotify 式架構＋霧面玻璃）
+   ‧ 底部分頁列：首頁／搜尋／媒體庫／影片
+   ‧ 首頁、媒體庫是疊在播放畫面「下面」的頁面；切過去時播放畫面隱形，只留播放器
+   ‧ YouTube 規定播放中的播放器要完整露出、至少 200×200：
+     在首頁／媒體庫時，YouTube 正在播 → 播放器縮成底部的小影片卡（16:9，高度 ≥ 200）
+     本機歌曲或已暫停 → 只有細長播放條（播放器沒有在播）
+   ‧ 只加樣式，原本的功能、按鈕、面板全部保留 */
+:root{--u2acc:#D7F75B;--u2glass:rgba(255,255,255,.07);--u2line:rgba(255,255,255,.1);--u2tab:68px;--u2bar:60px}
+body.u2{background:#0b0b0f}
+
+/* 霧面顆粒：整頁一層很淡的雜訊 */
+#u2grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.06;mix-blend-mode:overlay}
+.shade{background:radial-gradient(120% 90% at 30% 30%,rgba(11,11,15,.25),rgba(11,11,15,.7))}
+
+/* 共用玻璃 */
+.u2 .pill,.u2 .btn,.u2 .seg button,.u2 .field,.u2 textarea{background:var(--u2glass);border:1px solid var(--u2line);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%)}
+.u2 .btn.solid,.u2 .seg button[aria-pressed=true]{background:rgba(215,247,91,.92);border-color:rgba(215,247,91,.92);color:#121212}
+.u2 .sheet{background:rgba(18,18,24,.58);backdrop-filter:blur(40px) saturate(160%);-webkit-backdrop-filter:blur(40px) saturate(160%);border:1px solid rgba(255,255,255,.1);border-radius:24px}
+.u2 .vid{border-radius:14px;box-shadow:0 24px 50px -20px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1)}
+.u2 .trans .big{background:rgba(255,255,255,.94);color:#121212;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.u2 .trans .big:hover{background:#fff}
+.u2 #shufBtn[aria-pressed=true],.u2 #shufBtn:not(.dim){color:var(--u2acc)}
+
+/* 底部分頁列 */
+#u2tabs{position:fixed;z-index:8;left:0;right:0;bottom:0;height:calc(var(--u2tab) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;justify-content:space-around;align-items:center;background:rgba(11,11,15,.6);backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-top:1px solid rgba(255,255,255,.07)}
+#u2tabs a,#u2tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:64px;min-height:48px;justify-content:center;border:0;background:none;color:rgba(255,255,255,.62);font:500 11px "Noto Sans TC",sans-serif;text-decoration:none;cursor:pointer}
+#u2tabs svg{width:24px;height:24px}
+#u2tabs [aria-current=page]{color:#fff}
+
+/* 播放畫面讓出底部分頁列的空間 */
+.u2 .app{padding-bottom:calc(var(--u2tab) + 12px + env(safe-area-inset-bottom))}
+.u2 .toast{bottom:calc(var(--u2tab) + var(--u2bar) + 24px)}
+
+/* 首頁、媒體庫：在播放畫面底下，切過去時播放畫面隱形 */
+.u2view{position:fixed;inset:0;z-index:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:72px 16px calc(var(--u2tab) + var(--u2bar) + 40px + env(safe-area-inset-bottom));display:none}
+.u2view>div{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+body[data-u2=home] #u2home,body[data-u2=lib] #u2lib{display:block}
+body[data-u2=home] .app,body[data-u2=lib] .app{visibility:hidden;z-index:9}
+body[data-u2=home] .app *,body[data-u2=lib] .app *{pointer-events:none}
+
+.u2h1{margin:0;font-size:26px;font-weight:900;letter-spacing:-.3px}
+.u2h2{margin:0 0 12px;font-size:20px;font-weight:900;display:flex;justify-content:space-between;align-items:baseline}
+.u2h2 button{border:0;background:none;color:rgba(255,255,255,.62);font:500 13px "Noto Sans TC",sans-serif;cursor:pointer;min-height:44px}
+.u2chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.u2chips::-webkit-scrollbar{display:none}
+.u2chips button{flex:none;height:34px;padding:0 15px;border-radius:17px;border:1px solid var(--u2line);background:var(--u2glass);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);color:#fff;font:500 13px "Noto Sans TC",sans-serif;cursor:pointer}
+.u2chips button[aria-pressed=true]{background:rgba(215,247,91,.92);border-color:transparent;color:#121212;font-weight:700}
+
+.u2quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.u2quick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.u2quick button{display:flex;align-items:center;gap:10px;height:58px;padding:0 10px 0 0;border-radius:10px;overflow:hidden;border:1px solid var(--u2line);background:var(--u2glass);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);color:#fff;font:700 13px/1.3 "Noto Sans TC",sans-serif;text-align:left;cursor:pointer}
+.u2quick button:hover{background:rgba(255,255,255,.12)}
+.u2sq svg{width:24px;height:24px}
+.u2sq{width:58px;height:58px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background-size:cover;background-position:center}
+.u2quick span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.u2shelf{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px;scroll-snap-type:x proximity;scroll-padding-inline:16px}
+.u2shelf::-webkit-scrollbar{display:none}
+.u2card{width:140px;flex:none;display:flex;flex-direction:column;gap:6px;border:0;background:none;color:#fff;padding:0;text-align:left;cursor:pointer;scroll-snap-align:start}
+.u2art{width:140px;height:140px;border-radius:10px;display:flex;align-items:flex-end;padding:10px;font-size:17px;font-weight:900;color:#fff;background-size:cover;background-position:center;box-shadow:0 12px 26px -14px rgba(0,0,0,.8),inset 0 0 0 1px rgba(255,255,255,.08)}
+.u2card b{font-size:13px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.u2card small{font-size:12px;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u2empty{color:rgba(255,255,255,.62);font-size:14px;margin:0}
+
+/* 媒體庫清單 */
+.u2rows{display:flex;flex-direction:column;gap:6px}
+.u2row{display:flex;align-items:center;gap:12px;min-height:68px;padding:2px 0;border:0;background:none;color:#fff;text-align:left;cursor:pointer;font:inherit;text-decoration:none;width:100%}
+.u2row .u2th{width:60px;height:60px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff}
+.u2row .u2th svg{width:26px;height:26px}
+.u2row span:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.u2row b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u2row small{font-size:13px;color:rgba(255,255,255,.62)}
+.u2libhead{display:flex;align-items:center;gap:8px}
+.u2libhead .u2h1{flex:1}
+.u2libhead .ib{width:44px;height:44px}
+
+/* 迷你播放條／小影片卡 */
+#u2mini{position:fixed;z-index:7;left:8px;right:8px;bottom:calc(var(--u2tab) + 8px + env(safe-area-inset-bottom));border-radius:14px;background:rgba(40,40,48,.55);backdrop-filter:blur(30px) saturate(160%);-webkit-backdrop-filter:blur(30px) saturate(160%);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 34px rgba(0,0,0,.45);display:none;flex-direction:column;overflow:hidden}
+@media(min-width:900px){#u2mini{left:auto;width:420px;right:16px}}
+body[data-u2=home] #u2mini.has,body[data-u2=lib] #u2mini.has{display:flex}
+#u2slot{display:none;width:100%;aspect-ratio:16/9;min-height:200px}
+#u2mini.dock #u2slot{display:block}
+#u2bar{height:var(--u2bar);display:flex;align-items:center;gap:10px;padding:0 6px 0 8px;position:relative;cursor:pointer}
+#u2bar img{width:44px;height:44px;border-radius:6px;object-fit:cover;flex:none;background:#333}
+#u2mini.dock #u2bar img{display:none}
+#u2bar .u2t{flex:1;min-width:0;display:flex;flex-direction:column}
+#u2bar .u2t b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#u2bar .u2t small{font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#u2bar .ib{width:44px;height:44px}
+#u2prog{position:absolute;left:8px;right:8px;bottom:0;height:2px;background:rgba(255,255,255,.22);border-radius:1px;overflow:hidden}
+#u2prog i{display:block;height:100%;width:0;background:#fff}
+
+/* YouTube 正在播、人在首頁／媒體庫：播放器本身移到小影片卡的位置（不重新載入、完整露出） */
+body.u2dock .vid{visibility:visible!important;position:fixed!important;z-index:9;left:var(--u2x);top:var(--u2y);width:var(--u2w);height:var(--u2h);min-height:200px;aspect-ratio:auto;margin:0;border-radius:14px 14px 0 0;box-shadow:none}
+body.u2dock .vid,body.u2dock .vid *{pointer-events:auto!important}
+body.u2dock .vid .cov{display:none!important}
+
+/* 播放畫面左上角：回到首頁 */
+#u2down{display:none}
+@media(max-width:899px){
+  .u2 .top #toVideo,.u2 .top #srBtn{display:none}
+  body[data-u2=np] #u2down{display:inline-grid}
+}
+
+/* 毛玻璃太耗電的舊裝置：改成不透明 */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #u2tabs,#u2mini,.u2 .sheet{background:rgba(22,22,28,.96)}
+  .u2quick button,.u2chips button{background:#22222a}
+}
+@media (prefers-reduced-transparency:reduce){
+  #u2tabs,#u2mini,.u2 .sheet{background:rgba(22,22,28,.97);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+
+/* 霧面：標題不發光 */
+.u2 .brand,.u2 .sh h2,.u2 #mpOv .hi b,.u2 .meta h1{text-shadow:none}
