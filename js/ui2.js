@@ -4,6 +4,8 @@
    ‧ YouTube 規定：播放中的播放器要完整露出、至少 200×200、不能被蓋住
      → 在首頁／媒體庫、YouTube 正在播：播放器本身（同一個，不重新載入）移到底部小影片卡，16:9、高度 ≥ 200
      → 本機歌曲或 YouTube 已暫停：只顯示細長播放條
+   ‧ 子畫面：在正在播放畫面往右滑（或按右上角子畫面鈕、或把底部小影片卡往右滑）
+     → 縮成可拖動的浮動小視窗（影片 240×200，仍完整露出），可以繼續逛首頁／媒體庫，音樂不停
    ‧ 不碰 YouTube 播放器內容、不碰廣告、不在背景強迫播放 */
 (() => {
 'use strict';
@@ -26,13 +28,15 @@ const I = {
   phone: svg('<rect x="7" y="3" width="10" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'),
   queue: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 6h11M4 11h11M4 16h7"/><path fill="currentColor" d="M15 14.2v5.6c0 .5.5.7.9.5l4.5-2.8c.4-.2.4-.8 0-1l-4.5-2.8c-.4-.2-.9 0-.9.5z"/>'),
   stats: svg('<path fill="currentColor" d="M4 13h3.5v7H4zm6.25-6h3.5v13h-3.5zM16.5 3H20v17h-3.5z"/>'),
+  pip: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m9 9 5.5 5.5M14.5 10v4.5H10"/><rect x="15.5" y="15.5" width="5" height="5" rx="1" fill="currentColor"/>'),
+  close: svg('<path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/>'),
   shield: svg('<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/>')
 };
 const body = document.body;
 body.classList.add('u2');
 
 /* ---------- 霧面顆粒 ---------- */
-body.insertAdjacentHTML('afterbegin', '<svg id="u2grain" aria-hidden="true" width="100%" height="100%"><filter id="u2n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#u2n)"/></svg>');
+body.insertAdjacentHTML('afterbegin', '<div id="u2grain" aria-hidden="true"></div>');
 
 /* ---------- 頁面 ---------- */
 body.insertAdjacentHTML('beforeend', `
@@ -49,6 +53,16 @@ body.insertAdjacentHTML('beforeend', `
     <span id="u2prog"><i></i></span>
   </div>
 </div>
+<div id="u2pip" role="region" aria-label="子畫面播放">
+  <div id="u2pslot"><img alt="" id="u2pimg"></div>
+  <div id="u2pctl" title="按住這一條可以拖動">
+    <button class="ib" id="u2pclose" aria-label="關閉子畫面">${I.close}</button>
+    <i class="u2grip" aria-hidden="true"></i>
+    <button class="ib" id="u2pplay" aria-label="播放">${I.play}</button>
+    <button class="ib" id="u2pnext" aria-label="下一首">${I.next}</button>
+    <button class="ib" id="u2popen" aria-label="展開正在播放">${I.up}</button>
+  </div>
+</div>
 <nav id="u2tabs" aria-label="主要分頁">
   <button data-v="home">${I.home}首頁</button>
   <button data-v="search">${I.search}搜尋</button>
@@ -57,13 +71,18 @@ body.insertAdjacentHTML('beforeend', `
 </nav>`);
 const $u = id => document.getElementById(id);
 const top = document.querySelector('.top');
-if (top) top.insertAdjacentHTML('afterbegin', `<button class="ib" id="u2down" aria-label="回到首頁">${I.down}</button>`);
+if (top) top.insertAdjacentHTML('afterbegin', `<button class="ib" id="u2down" aria-label="回到首頁">${I.down}</button><button class="ib" id="u2pipBtn" aria-label="縮小成浮動小視窗（也可以往右滑）">${I.pip}</button>`);
 
 /* ---------- 切換頁面 ---------- */
 let view = 'home';
 try { view = sessionStorage.getItem('u2view') || 'home'; } catch (e) { }
 if (!['home', 'lib', 'np'].includes(view)) view = 'home';
+let pip = false, back = 'home';
+try { pip = sessionStorage.getItem('u2pip') === '1'; back = sessionStorage.getItem('u2back') || 'home'; } catch (e) { }
+if (!['home', 'lib'].includes(back)) back = 'home';
+function setPip(on) { pip = !!on; try { sessionStorage.setItem('u2pip', pip ? '1' : '0'); } catch (e) { } }
 function setView(v) {
+  if (v !== 'np') { back = v; try { sessionStorage.setItem('u2back', v); } catch (e) { } }
   view = v; body.dataset.u2 = v;
   try { sessionStorage.setItem('u2view', v); } catch (e) { }
   document.querySelectorAll('#u2tabs button').forEach(b => { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -71,16 +90,99 @@ function setView(v) {
   if (v === 'lib') renderLib();
   tick();
 }
-window.IMM_UI = { setView, view: () => view };
+window.IMM_UI = { setView, view: () => view, pip: () => pip, toPip };
 $u('u2tabs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.v === 'search') { const s = $u('srBtn'); if (s) s.click(); else openS('aSheet'); return; }
   setView(b.dataset.v);
 });
-$u('u2down').onclick = () => setView('home');
+$u('u2down').onclick = () => { setPip(false); setView(back); };
+$u('u2pipBtn').onclick = () => toPip();
 $u('u2bar').addEventListener('click', e => { if (e.target.closest('#u2play,#u2next')) return; setView('np'); });
-$u('u2play').onclick = () => { const b = $u('playBtn'); if (b) b.click(); setTimeout(tick, 60); };
-$u('u2next').onclick = () => { const b = $u('nextBtn'); if (b) b.click(); setTimeout(tick, 60); };
+/* 按下去馬上換圖示、馬上出現小影片卡，不用等 YouTube 回報（比較不會覺得延遲） */
+let optOn = null, optUntil = 0;
+function pressPlay() {
+  const was = P.isPlaying(), b = $u('playBtn');
+  if (b) b.click();
+  optOn = !was; optUntil = Date.now() + 1800;
+  if (optOn) lastPlayAt = Date.now();
+  lastOn = null; tick();
+}
+function pressNext() { const b = $u('nextBtn'); if (b) b.click(); lastPlayAt = Date.now(); lastKey = ''; tick(); setTimeout(tick, 120); }
+$u('u2play').onclick = pressPlay;
+$u('u2next').onclick = pressNext;
+$u('u2pplay').onclick = pressPlay;
+$u('u2pnext').onclick = pressNext;
+$u('u2popen').onclick = () => setView('np');
+$u('u2pclose').onclick = () => { setPip(false); tick(); };
+
+/* ---------- 子畫面（浮動小視窗） ---------- */
+const PW = 240, PV = 200; // 影片區 240×200：YouTube 規定至少 200×200
+const pipEl = $u('u2pip');
+const tabH = () => ($u('u2tabs').getBoundingClientRect().height || 68);
+let px = null, py = null;
+try { const p = JSON.parse(sessionStorage.getItem('u2pippos') || 'null'); if (p) { px = p[0]; py = p[1]; } } catch (e) { }
+function clampPip(snap) {
+  const W = innerWidth, H = innerHeight, ph = pipEl.offsetHeight || PV + 48;
+  const w = Math.min(PW, W - 16);
+  if (px == null) px = W - w - 12;
+  if (py == null) py = H - tabH() - ph - 12;
+  if (snap) px = px + w / 2 < W / 2 ? 12 : W - w - 12;
+  px = Math.max(8, Math.min(W - w - 8, px));
+  py = Math.max(8 + (parseFloat(getComputedStyle(body).getPropertyValue('--sat')) || 0), Math.min(H - tabH() - ph - 8, py));
+  body.style.setProperty('--u2px', px + 'px'); body.style.setProperty('--u2py', py + 'px');
+}
+function savePip() { try { sessionStorage.setItem('u2pippos', JSON.stringify([px, py])); } catch (e) { } }
+function toPip() {
+  setPip(true);
+  pipEl.classList.remove('pop'); void pipEl.offsetWidth; pipEl.classList.add('pop');
+  setView(back);
+}
+/* 拖動子畫面（按住下方控制條） */
+(() => {
+  const ctl = $u('u2pctl'); let sx = 0, sy = 0, ox = 0, oy = 0, id = null;
+  ctl.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    id = e.pointerId; sx = e.clientX; sy = e.clientY; ox = px; oy = py;
+    pipEl.classList.add('drag'); try { ctl.setPointerCapture(id); } catch (err) { }
+  });
+  ctl.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    px = ox + e.clientX - sx; py = oy + e.clientY - sy; clampPip(false);
+    if (body.classList.contains('u2dock')) place($u('u2pslot'));
+  });
+  const up = e => { if (e.pointerId !== id) return; id = null; pipEl.classList.remove('drag'); clampPip(true); savePip(); if (body.classList.contains('u2dock')) place($u('u2pslot')); };
+  ctl.addEventListener('pointerup', up); ctl.addEventListener('pointercancel', up);
+})();
+
+/* 往右滑：正在播放畫面 → 子畫面；底部小影片卡 → 子畫面 */
+function swipeRight(el, go, skip) {
+  let x0 = 0, y0 = 0, t0 = 0, on = false, horiz = null;
+  const moveEl = () => (view === 'np' ? $u('app') : $u('u2mini'));
+  const reset = () => { const m = moveEl(); if (m) { m.style.transform = ''; m.style.opacity = ''; m.style.transition = ''; } };
+  el.addEventListener('touchstart', e => {
+    on = false; horiz = null;
+    if (e.touches.length !== 1 || (skip && skip(e.target))) return;
+    const t = e.touches[0]; if (t.clientX < 24) return; // 留給 Safari 的邊緣返回手勢
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); on = true;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!on) return;
+    const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (horiz === null && Math.abs(dx) + Math.abs(dy) > 10) horiz = Math.abs(dx) > Math.abs(dy) * 1.3;
+    if (!horiz) return;
+    const m = moveEl(); if (m && dx > 0) { m.style.transition = 'none'; m.style.transform = `translateX(${dx * .6}px)`; m.style.opacity = String(Math.max(.5, 1 - dx / 600)); }
+  }, { passive: true });
+  const end = e => {
+    if (!on) return; on = false; reset();
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (e.type === 'touchend' && horiz && dx > 70 && Math.abs(dy) < dx * .7 && Date.now() - t0 < 900) go();
+  };
+  el.addEventListener('touchend', end, { passive: true });
+  el.addEventListener('touchcancel', end, { passive: true });
+}
+swipeRight($u('app'), () => { if (view === 'np' && Q[cur]) toPip(); }, t => !!t.closest('input,textarea,select,#ly,.sheet,[contenteditable]'));
+swipeRight($u('u2bar'), () => { if (view !== 'np' && Q[cur]) toPip(); });
 
 /* 開歌單面板的某個分頁（沿用原本的歌單面板） */
 function openTab(k) { prefs.plTab = k; savePrefs(); const b = $u('plBtn'); if (b) b.click(); else openS('pSheet'); }
@@ -101,13 +203,17 @@ function topTracks() {
   try { return Object.entries((typeof stats !== 'undefined' && stats.tracks) || {}).filter(([id]) => /^[\w-]{11}$/.test(id)).sort((a, b) => (b[1].plays || 0) * 120 + (b[1].sec || 0) - ((a[1].plays || 0) * 120 + (a[1].sec || 0))).slice(0, 12).map(([id, s]) => ({ id, title: s.title || '', author: s.author || '' })); } catch (e) { return []; }
 }
 const QUICK = ['PL3oW2tjiIxvTUfDOkivqSDxrxfQccwxsN', 'PL4fGSI1pDJn4eKyK8APGwl0S0wgyHvQyU', 'PLgzTt0k8mXzEk586ze4BjvDXR7c-TUSnx', 'PLO7-VO1D0_6MXmcpkq6zDLZB9h57H01KL', 'PLUD2d-pqyvT6_ztf31hx-5SsUUvY5UsQn'];
+let homeSig = '', libSig = '';
 function renderHome() {
   const box = $u('u2home').firstElementChild;
   const mine = store.get('mine', []).filter(m => m && m.songs && m.songs.length);
+  const tops0 = topTracks(), sig = JSON.stringify([hello(), mine.length, tops0.map(t => t.id + t.title), typeof PLS !== 'undefined' ? PLS.length : 0]);
+  if (sig === homeSig && box.firstElementChild) return; // 內容沒變就不重畫（切回首頁比較快）
+  homeSig = sig;
   const quick = [];
   quick.push({ k: 'tab:mine', n: mine.length ? '我的歌單' : '我的歌單（還沒建立）', b: I.heart, bg: 'linear-gradient(135deg,#7c6cf0,#4a3fa0)' });
   for (const id of QUICK) { const p = listById(id); if (p) quick.push({ k: 'pl:' + id, n: p.n, b: h(p.b), bg: grad(p) }); }
-  const tops = topTracks();
+  const tops = tops0;
   const sec = (title, items, more) => `<section><h2 class="u2h2">${title}${more ? `<button data-tab="${more}">全部</button>` : ''}</h2><div class="u2shelf">${items}</div></section>`;
   const card = p => `<button class="u2card" data-k="pl:${p.id}"><span class="u2art" style="background:${grad(p)}">${h(p.b)}</span><b>${h(p.n)}</b><small>${h(p.d)}</small></button>`;
   const cat = k => (typeof PLS !== 'undefined' ? (PLS.find(c => c.k === k) || { lists: [] }).lists : []);
@@ -145,6 +251,9 @@ $u('u2lib').addEventListener('click', onPick);
 function renderLib() {
   const box = $u('u2lib').firstElementChild;
   const mine = store.get('mine', []);
+  const sig = JSON.stringify([mine.map(m => m.n + ':' + (m.songs || []).length), Q.length]);
+  if (sig === libSig && box.firstElementChild) return;
+  libSig = sig;
   const row = (k, th, bg, n, s) => `<button class="u2row" data-k="${k}"><span class="u2th" style="background:${bg}">${th}</span><span><b>${h(n)}</b><small>${h(s)}</small></span></button>`;
   box.innerHTML = `
     <div class="u2libhead"><h1 class="u2h1">媒體庫</h1>
@@ -172,6 +281,7 @@ function renderLib() {
 let lastPlayAt = 0, lastKey = '', lastOn = null;
 function shouldDock() {
   if (view === 'np') return false;
+  if (optOn === true && Date.now() < optUntil) return true; // 剛按播放：先把小影片卡叫出來
   let eng = 'youtube'; try { eng = P.engine(); } catch (e) { }
   if (eng === 'local' || !Q.length) return false;
   if (typeof ready === 'undefined' || !ready || typeof yts === 'undefined') return false;
@@ -179,33 +289,50 @@ function shouldDock() {
   if (yts === 2 || yts === 5) return false;
   return Date.now() - lastPlayAt < 4000 || yts === -1 && lastPlayAt > 0;
 }
-function place() {
-  const r = $u('u2slot').getBoundingClientRect(), s = body.style;
+function place(slot) {
+  const r = (slot || $u('u2slot')).getBoundingClientRect(), s = body.style;
   s.setProperty('--u2x', r.left + 'px'); s.setProperty('--u2y', r.top + 'px');
   s.setProperty('--u2w', r.width + 'px'); s.setProperty('--u2h', Math.max(200, r.height) + 'px');
 }
+function ytOk() {
+  let eng = 'youtube'; try { eng = P.engine(); } catch (e) { }
+  return eng !== 'local' && typeof ready !== 'undefined' && !!ready;
+}
+let wasPip = false, nTick = 0;
 function tick() {
   const mini = $u('u2mini'), it = Q[cur];
-  mini.classList.toggle('has', !!it);
-  const dock = !!it && shouldDock();
+  const usePip = pip && view !== 'np' && !!it;
+  mini.classList.toggle('has', !!it && !usePip);
+  pipEl.classList.toggle('on', usePip);
+  if (usePip && !wasPip) clampPip(false);
+  wasPip = usePip;
+  const pv = usePip && ytOk(); // 子畫面裡 YouTube 影片一直露出（暫停也看得到）
+  pipEl.classList.toggle('v', pv);
+  const dock = !usePip && !!it && shouldDock();
   mini.classList.toggle('dock', dock);
-  body.classList.toggle('u2dock', dock);
-  if (dock) place();
+  body.classList.toggle('u2dock', dock || pv);
+  if (dock) place(); else if (pv) place($u('u2pslot'));
   if (!it) return;
   let t = null; try { t = P.getCurrentTrack(); } catch (e) { }
   const title = (t && t.title) || it.st || it.title || '', who = (t && t.artist) || it.sa || it.author || '';
   const key = it.id + '|' + title + '|' + who;
   if (key !== lastKey) {
     lastKey = key; $u('u2ttl').textContent = title || '正在載入…'; $u('u2who').textContent = who;
-    const im = $u('u2img'), src = thumb(it.id, 'mqdefault'); if (src) im.src = src; else im.removeAttribute('src');
+    const src = thumb(it.id, 'mqdefault');
+    for (const im of [$u('u2img'), $u('u2pimg')]) { if (src) im.src = src; else im.removeAttribute('src'); }
   }
-  const on = P.isPlaying();
-  if (on !== lastOn) { lastOn = on; const pb = $u('u2play'); pb.innerHTML = on ? I.pause : I.play; pb.setAttribute('aria-label', on ? '暫停' : '播放'); }
+  let on = P.isPlaying();
+  if (optOn !== null) { if (on === optOn || Date.now() > optUntil) optOn = null; else on = optOn; }
+  if (on !== lastOn) {
+    lastOn = on;
+    for (const pb of [$u('u2play'), $u('u2pplay')]) { pb.innerHTML = on ? I.pause : I.play; pb.setAttribute('aria-label', on ? '暫停' : '播放'); }
+  }
+  if (++nTick % 3 && optOn === null) return; // 進度條不用那麼常更新
   let d = 0, c = 0; try { d = P.getDuration(); c = P.getCurrentTime(); } catch (e) { }
   $u('u2prog').firstElementChild.style.width = d > 0 ? Math.min(100, c / d * 100) + '%' : '0';
 }
-setInterval(tick, 400);
-addEventListener('resize', () => { if (body.classList.contains('u2dock')) place(); });
+setInterval(tick, 150);
+addEventListener('resize', () => { if (pip) clampPip(true); if (!body.classList.contains('u2dock')) return; if (pipEl.classList.contains('v')) place($u('u2pslot')); else place(); });
 
 /* 啟動：回到上次看的頁面（同一個分頁工作階段內） */
 setView(view);
