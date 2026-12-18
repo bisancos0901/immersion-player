@@ -10,7 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/shield.css?v=1"><script src="js/lock.js?v=2"></script>
+<link rel="stylesheet" href="css/shield.css?v=2"><script src="js/lock.js?v=2"></script>
 </head><body>
 
 <header class="top">
@@ -46,8 +46,13 @@
       <div class="num"><b id="nFlag">0</b><span>判定為不必要</span></div>
       <div class="num blk" id="nBlkBox"><b id="nBlk">0</b><span>實際阻擋</span></div>
       <div class="num"><b id="nAllow">0</b><span>放行</span></div>
+      <div class="num"><b id="nWhite">0</b><span>其中因白名單放行</span></div>
+      <div class="num"><b id="nOpaque">0</b><span>無法檢查（iframe）</span></div>
     </div>
     <p class="note" id="sumNote"></p>
+
+    <h2>iOS PWA 狀態</h2>
+    <div class="card"><div class="layers" id="pwa" style="margin-top:0"></div></div>
 
     <h2>最近防護活動</h2>
     <div class="card"><ul class="log" id="recent"></ul>
@@ -100,10 +105,11 @@
       <button data-f="seen" aria-pressed="false">觀察・放行</button>
       <button data-f="flagged" aria-pressed="false">判定未擋</button>
       <button data-f="blocked" aria-pressed="false">實際阻擋</button>
+      <button data-f="opaque" aria-pressed="false">無法檢查</button>
       <button data-f="cfg" aria-pressed="false">設定與規則</button>
     </div>
     <div class="card"><ul class="log" id="logAll"></ul></div>
-    <p class="note">「觀察」是看到請求、放行；「判定未擋」是規則認為不必要，但開關關著或防護還在初始化，這次沒有擋到；「實際阻擋」是真的沒讓它連出去。每個第三方網域每次開網頁只記一筆觀察，網址後面的參數不會記錄。</p>
+    <p class="note">「觀察」是看到請求、放行；「判定未擋」是規則認為不必要，但開關關著或防護還在初始化，這次沒有擋到；「實際阻擋」是真的沒讓它連出去；「無法檢查」是跨來源的 iframe（例如 YouTube 播放器），網頁只看得到它被載入，看不到裡面的請求和廣告，所以不會算成阻擋。每個第三方網域每次開網頁只記一筆觀察，網址後面的參數不會記錄。</p>
 
     <h2>觀察到的第三方網域</h2>
     <div class="card"><ul class="list hosts" id="hosts" style="margin-top:0"></ul></div>
@@ -149,6 +155,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/shield-rules.js?v=2"></script>
-<script src="js/shield.js?v=2"></script>
-<script src="js/shield-ui.js?v=1"></script>
+<script src="js/shield.js?v=3"></script>
+<script src="js/shield-ui.js?v=2"></script>
 </body></html>
