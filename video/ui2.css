@@ -1,0 +1,48 @@
+/* Immersive video：新版面（跟音樂同一套霧面玻璃風格，不走 YouTube 的紅白清單風）
+   只改樣式；播放器的位置、大小都不動（永遠完整露出） */
+:root{--acc:#D7F75B;--bg:#0b0b0f;--card:rgba(255,255,255,.06);--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.1)}
+html,body{background:var(--bg)}
+body{background:transparent!important}
+body::before{content:"";position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:
+  radial-gradient(38% 30% at 12% 8%,rgba(124,108,240,.30),transparent 70%),
+  radial-gradient(34% 28% at 88% 48%,rgba(140,75,110,.26),transparent 70%),
+  radial-gradient(40% 30% at 20% 92%,rgba(63,123,115,.24),transparent 70%);filter:blur(30px)}
+
+/* 標題不發光（霧面） */
+.brand,.sec h2,.hcard b,#vpOv .hi,.sh h2,.ctile,#shv .stt b,.winfo h1,#vpOv .hi b{text-shadow:none!important}
+.brand i{background:var(--acc);box-shadow:0 0 0 4px rgba(215,247,91,.18)}
+
+/* 玻璃 */
+.top{background:rgba(11,11,15,.55);backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%);border-bottom:1px solid rgba(255,255,255,.06)}
+.tabs{background:rgba(11,11,15,.6);backdrop-filter:blur(30px) saturate(150%);-webkit-backdrop-filter:blur(30px) saturate(150%)}
+.tabs a{color:rgba(255,255,255,.6);font-weight:500}
+.tabs a.on{color:#fff}
+.chip,.tag,.pill2,.btn,.field,.tsearch{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);color:#fff}
+.chip{border-color:var(--line)}
+.tag.on,.btn.on,.btn.solid{background:rgba(215,247,91,.92);border-color:transparent;color:#121212}
+.sheet{background:rgba(18,18,24,.58)!important;backdrop-filter:blur(40px) saturate(160%)!important;-webkit-backdrop-filter:blur(40px) saturate(160%)!important;border:1px solid rgba(255,255,255,.1)!important}
+.side{background:rgba(255,255,255,.03);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.side .sl.on{background:rgba(215,247,91,.14);color:#fff}
+.side .sl.on svg{color:var(--acc)}
+
+/* 卡片：圓角加大、細白邊、像唱片封套 */
+.card .th,.hcard .th{border-radius:14px;box-shadow:0 14px 30px -18px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.08)}
+.card .bar i{background:var(--acc)}
+.card .dur{background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:6px}
+.hcard .tags em{background:rgba(215,247,91,.92);color:#121212}
+.ctile{border-radius:16px;background:linear-gradient(135deg,hsl(var(--h) 38% 40%),hsl(calc(var(--h) + 40) 35% 22%))}
+.resume{background:rgba(215,247,91,.08);border-color:rgba(215,247,91,.3)}
+.sec h2{font-weight:900;letter-spacing:-.2px}
+
+/* 觀看頁：資訊區玻璃化，播放器不動 */
+.acts .btn{border-radius:999px}
+.desc{background:var(--glass);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.watch{background:radial-gradient(60% 40% at 15% 10%,rgba(124,108,240,.16),transparent 70%),radial-gradient(60% 40% at 90% 60%,rgba(140,75,110,.14),transparent 70%),#0b0b0f}
+.wtop{background:rgba(11,11,15,.55);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px)}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .tabs,.top,.sheet{background:rgba(18,18,24,.97)!important}
+}
+@media (prefers-reduced-transparency:reduce){
+  .tabs,.top,.sheet,.chip,.tag,.btn{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
