@@ -109,8 +109,8 @@ function pressPlay() {
   lastOn = null; tick();
 }
 function pressNext() { const b = $u('nextBtn'); if (b) b.click(); lastPlayAt = Date.now(); lastKey = ''; tick(); setTimeout(tick, 120); }
-$u('u2play').onclick = pressPlay;
-$u('u2next').onclick = pressNext;
+$u('u2play').onclick = e => { e.stopPropagation(); pressPlay(); }; // 不要同時觸發「點播放條＝展開」
+$u('u2next').onclick = e => { e.stopPropagation(); pressNext(); };
 $u('u2pplay').onclick = pressPlay;
 $u('u2pnext').onclick = pressNext;
 $u('u2popen').onclick = () => setView('np');
