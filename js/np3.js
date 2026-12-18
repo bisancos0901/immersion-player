@@ -1,7 +1,7 @@
 /* 手機播放畫面：海報式歌詞風格
    ‧ 整頁背景＝目前歌曲的封面照片（變暗），下方漸層到深色
    ‧ 小字英文副標「歌手 / 頻道」＋ 明體大標題「[ 歌名 ]」＋ 目前時間
-   ‧ 三行歌詞：上一句（淡）、目前這句（大、黃色）、下一句（淡）；點一下打開完整歌詞
+   ‧ 滾動歌詞：一句一句平滑往上捲，目前這句放大、黃色，字跟著歌聲由左到右填滿；點一下打開完整歌詞
    ‧ 只在手機寬度（< 900px）的「正在播放」畫面生效，電腦版不變
    ‧ YouTube 影片照樣完整露出（不蓋、不藏），這裡只加在影片下方 */
 (() => {
@@ -18,10 +18,10 @@
   const hd = document.createElement('div');
   hd.id = 'np3hd';
   hd.innerHTML = '<p id="np3sub"></p><h2 id="np3ttl"></h2><p id="np3time">0:00</p>' +
-    '<button type="button" id="np3ly" aria-label="打開完整歌詞"><span class="p"></span><span class="c"></span><span class="n"></span></button>';
+    '<button type="button" id="np3ly" aria-label="打開完整歌詞"><div class="trk"></div></button>';
   meta.prepend(hd);
   const $ = id => document.getElementById(id);
-  const lyB = $('np3ly'), [lp, lc, ln] = lyB.children;
+  const lyB = $('np3ly'), trk = lyB.firstElementChild;
 
   lyB.onclick = () => { try { if (typeof toggleLyr === 'function') toggleLyr(); } catch (e) {} };
 
@@ -38,7 +38,7 @@
     return { t: strip(t) || t, a: strip(a) || a };
   }
 
-  let lastKey = '', lastBg = '', lastLine = null, lastSig = '';
+  let lastKey = '', lastBg = '', lastSig = '';
   const visible = () => document.body.dataset.u2 === 'np' && innerWidth < 900 && app.dataset.view !== 'lyrics';
 
   function song() {
@@ -60,21 +60,49 @@
     if (src !== lastBg) { lastBg = src; bg.style.backgroundImage = src ? 'url("' + src.replace(/"/g, '%22') + '")' : 'none'; }
   }
 
-  const txt = el => el ? (el.firstElementChild || el).textContent.trim() : '';
+  // 歌詞：照原本的歌詞（#lyin）複製一份小的捲動版本；目前唱到哪個字也跟著原本的進度（--p）
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const words = el => { const ws = el ? el.querySelectorAll('.w') : []; return ws.length ? [...ws].map(w => w.textContent) : [((el && el.firstElementChild) || el || {}).textContent || '']; };
+  let mine = [], srcWs = [], myWs = [], cur3 = -2, lastY = null, raf = 0;
+  function build(L) {
+    trk.innerHTML = [...L].map(el => '<div class="l"><span>' + words(el).map(w => '<span class="w">' + esc(w) + '</span>').join('') + '</span></div>').join('');
+    mine = [...trk.children]; cur3 = -2; lastY = null;
+  }
+  function place(i) {
+    const el = mine[Math.max(0, i)]; if (!el) return;
+    const y = Math.round(lyB.clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2));
+    if (lastY === null) { trk.style.transition = 'none'; trk.style.transform = 'translateY(' + y + 'px)'; void trk.offsetWidth; trk.style.transition = ''; }
+    else if (Math.abs(y - lastY) > 1) trk.style.transform = 'translateY(' + y + 'px)';
+    lastY = y;
+  }
   function lyrics() {
     const L = document.querySelectorAll('#lyin .ln');
-    if (!L.length) { if (lastSig !== 'none') { lastSig = 'none'; lyB.hidden = true; } return; }
+    if (!L.length) { if (lastSig !== 'none') { lastSig = 'none'; lyB.hidden = true; trk.innerHTML = ''; mine = []; } return; }
     lyB.hidden = false;
+    const sig = L.length + ':' + (L[0].textContent || '') + ':' + (L[L.length - 1].textContent || '');
+    if (sig !== lastSig) { lastSig = sig; build(L); }
     const on = document.querySelector('#lyin .ln.on');
     const i = on ? [...L].indexOf(on) : -1;
-    const sig = L.length + ':' + i + ':' + txt(L[0]);
-    if (sig === lastSig) return;
-    lastSig = sig;
-    lp.textContent = i > 0 ? txt(L[i - 1]) : '';
-    lc.textContent = i >= 0 ? txt(on) : '♪';
-    ln.textContent = txt(L[i + 1]);
-    if (lastLine !== null && i !== lastLine) { lyB.classList.remove('go'); void lyB.offsetWidth; lyB.classList.add('go'); }
-    lastLine = i;
+    if (i !== cur3) {
+      if (mine[cur3]) { mine[cur3].classList.remove('on'); mine[cur3].classList.add('past'); }
+      mine.forEach((m, k) => m.classList.toggle('past', i >= 0 && k < i));
+      cur3 = i;
+      if (mine[i]) mine[i].classList.add('on');
+      srcWs = on ? [...on.querySelectorAll('.w')] : [];
+      myWs = mine[i] ? [...mine[i].querySelectorAll('.w')] : [];
+    }
+    place(i);   // 每次都校正一下位置（字型載入、轉向後也會對準）
+    if (!raf) raf = requestAnimationFrame(fill);
+  }
+  // 每一格畫面把「唱到哪」抄過來，字才會順順地被填滿
+  function fill() {
+    raf = 0;
+    if (!visible() || document.hidden) return;
+    for (let k = 0; k < myWs.length; k++) {
+      const v = srcWs[k] ? srcWs[k].style.getPropertyValue('--p') : '';
+      if (v && myWs[k]._p !== v) { myWs[k]._p = v; myWs[k].style.setProperty('--p', v); }
+    }
+    raf = requestAnimationFrame(fill);
   }
 
   function time() {
@@ -89,5 +117,5 @@
   }
   tick();
   setInterval(tick, 200);
-  addEventListener('resize', tick);
+  addEventListener('resize', () => { lastY = null; tick(); });
 })();
