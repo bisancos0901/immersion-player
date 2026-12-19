@@ -82,7 +82,7 @@ const saveQ=()=>{store.set('q',Q.map(({id,title,author,bad,st,sa})=>({id,title,a
 let makeP=null;
 const ensure=(id,start,autoplay)=>makeP||(makeP=makePlayer(/^lc_/.test(id||'')?'':id,start,autoplay));
 function load(i,play,start){
-  if(!Q.length)return;cur=(i+Q.length)%Q.length;const it=Q[cur];lyrFor=null;listened=0;counted=false;saveQ();showTrack(it);renderQueue();
+  if(!Q.length)return;cur=(i+Q.length)%Q.length;const it=Q[cur];lyrFor=null;listened=0;counted=false;/* 先叫 YouTube 開始載入，再更新畫面（歌名、歌詞、佇列），出聲比較快 */if(ready){if(play)player.loadVideoById({videoId:it.id,startSeconds:start||0});else player.cueVideoById({videoId:it.id,startSeconds:start||0});saveQ();showTrack(it);renderQueue();return}saveQ();showTrack(it);renderQueue();
   if(!ready){const first=!makeP;ensure(it.id,start,play).then(()=>{if(!first||Q[cur]!==it){if(play)player.loadVideoById({videoId:Q[cur].id,startSeconds:start||0});else player.cueVideoById({videoId:Q[cur].id,startSeconds:start||0})}if(play)setTimeout(()=>{if(yts!==1&&yts!==3)toast('手機上如果沒有聲音，點一下影片開始播放')},1800)}).catch(()=>{});return}
   if(play)player.loadVideoById({videoId:it.id,startSeconds:start||0});else player.cueVideoById({videoId:it.id,startSeconds:start||0});
 }
