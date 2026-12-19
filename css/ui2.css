@@ -137,4 +137,4 @@ body[data-u2=np] #u2pipBtn{display:inline-grid}
 /* 點按反應更快：取消雙擊縮放的等待、取消點按灰框 */
 #u2tabs button,#u2tabs a,#u2mini button,#u2pip button,.u2view button,.u2 .top button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .u2 .brand i{flex:none}
-@media(max-width:430px){body.u2[data-u2=np] .top .brand{font-size:0;gap:0}}
+@media(max-width:430px){body.u2[data-u2=np] .top .brand{font-size:0;gap:0}}/* 順暢度：按鈕一按就有反應、按下去馬上變暗一下；子畫面飛動、拖動時先關毛玻璃，動畫結束馬上恢復 */button,a,input,label,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:active:not(:disabled):not(#np3ly),.u2 a:active{opacity:.55!important;transition:none!important}body.u2fly #u2pip,body.u2fly #u2mini{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background-color:rgba(28,28,36,.94)!important}
