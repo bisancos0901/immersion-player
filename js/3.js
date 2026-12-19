@@ -21,11 +21,11 @@ function tickLyrics(now,t0){
   if(!curL||!curL.synced)return;const L=curL.lines,t=t0+offset();
   let lo=0,hi=L.length-1,i=-1;while(lo<=hi){const m=(lo+hi)>>1;if(L[m].t<=t){i=m;lo=m+1}else hi=m-1}
   if(i!==act){
-    if(lineEls[act]){lineEls[act].classList.remove('on');lineEls[act].ws.forEach(w=>w.style.setProperty('--p',1))}
+    if(lineEls[act]){lineEls[act].classList.remove('on');lineEls[act].ws.forEach(w=>{w._p=1;w.style.setProperty('--p',1)})}
     act=i;if(lineEls[i])lineEls[i].classList.add('on');
     if(!ly.classList.contains('free'))center(Math.max(0,i));
   }
-  if(i>=0){const l=L[i];lineEls[i].ws.forEach((el,k)=>{const w=l.words[k];el.style.setProperty('--p',w.e>w.t?Math.max(0,Math.min(1,(t-w.t)/(w.e-w.t))):1)})}
+  if(i>=0){const l=L[i];lineEls[i].ws.forEach((el,k)=>{const w=l.words[k],v=w.e>w.t?Math.round(Math.max(0,Math.min(1,(t-w.t)/(w.e-w.t)))*1000)/1000:1;if(el._p!==v){el._p=v;el.style.setProperty('--p',v)}})}
   for(const g of gapEls){const n=+g.dataset.g,p=L[n-1],st=p?(p.words.at(-1)?.e??p.end):0;g.classList.toggle('on',t>st+.5&&t<L[n].t-.3)}
   if(ly.classList.contains('free')&&now>freeUntil){ly.classList.remove('free');center(Math.max(0,act))}
 }
@@ -52,11 +52,11 @@ let dragging=false,sleep=0,sleepPick=0,lastLoop=performance.now(),saveAt=0;
 const pos=$('#pos'),vol=$('#vol');
 const stats=Object.assign({days:{},tracks:{}},store.get('stats',{}));let listened=0,counted=false;
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-function loop(now){
+/* 順暢度：只在數值真的變了才改畫面（iPhone 每改一次都要重排版）；背景流動圖慢慢動就好，被正在播放頁蓋住、或正在滑動／動畫時先停，讓手勢和 YouTube 有足夠的效能 */const curEl=$('#cur'),leftEl=$('#left');const bgCalm=()=>(window.immCalmUntil||0)>Date.now()||document.body.classList.contains('np3on');function loop(now){
   const dt=Math.min(1,(now-lastLoop)/1000);lastLoop=now;
-  if(now-lastBg>(playing()?45:120)||now-fade0<1500){drawBg(now);lastBg=now}
+  if(!bgCalm()&&(now-lastBg>(playing()?100:250)||(now-fade0<1500&&now-lastBg>50))){drawBg(now);lastBg=now}
   const t=nowT();let d=0;try{d=ready?player.getDuration():0}catch(e){}
-  if(!dragging&&d>0){const p=Math.min(1,t/d);pos.value=Math.round(p*1000);pos.style.setProperty('--p',(p*100).toFixed(2)+'%');$('#cur').textContent=fmt(t);$('#left').textContent='-'+fmt(d-t)}
+  if(!dragging&&d>0){const p=Math.min(1,t/d),pv=Math.round(p*1000),pp=(p*100).toFixed(1)+'%',c=fmt(t),l='-'+fmt(d-t);if(+pos.value!==pv)pos.value=pv;if(pos.style.getPropertyValue('--p')!==pp)pos.style.setProperty('--p',pp);if(curEl.textContent!==c)curEl.textContent=c;if(leftEl.textContent!==l)leftEl.textContent=l}
   tickLyrics(now,t);
   if(playing()&&Q[cur]){
     const it=Q[cur],s=stats.tracks[it.id]||(stats.tracks[it.id]={title:it.title,author:it.author,sec:0,plays:0});
