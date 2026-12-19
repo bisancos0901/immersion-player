@@ -122,15 +122,15 @@ const pipEl = $u('u2pip');
 const tabH = () => ($u('u2tabs').getBoundingClientRect().height || 68);
 let px = null, py = null;
 try { const p = JSON.parse(sessionStorage.getItem('u2pippos') || 'null'); if (p) { px = p[0]; py = p[1]; } } catch (e) { }
-function clampPip(snap) {
+let satV = null; addEventListener('resize', () => { satV = null; }); function clampPip(snap) {
   const W = innerWidth, H = innerHeight, ph = pipEl.offsetHeight || PV + 48;
   const w = Math.min(PW, W - 16);
   if (px == null) px = W - w - 12;
   if (py == null) py = H - tabH() - ph - 12;
   if (snap) px = px + w / 2 < W / 2 ? 12 : W - w - 12;
   px = Math.max(8, Math.min(W - w - 8, px));
-  py = Math.max(8 + (parseFloat(getComputedStyle(body).getPropertyValue('--sat')) || 0), Math.min(H - tabH() - ph - 8, py));
-  body.style.setProperty('--u2px', px + 'px'); body.style.setProperty('--u2py', py + 'px');
+  if (satV === null) satV = parseFloat(getComputedStyle(body).getPropertyValue('--sat')) || 0; py = Math.max(8 + satV, Math.min(H - tabH() - ph - 8, py)); // 算一次就好（拖動時每次都算會卡）
+  if (body.style.getPropertyValue('--u2px') !== px + 'px') body.style.setProperty('--u2px', px + 'px'); if (body.style.getPropertyValue('--u2py') !== py + 'px') body.style.setProperty('--u2py', py + 'px');
 }
 function savePip() { try { sessionStorage.setItem('u2pippos', JSON.stringify([px, py])); } catch (e) { } }
 /* 絲滑動畫：影片從原本的位置「飛」過去（只動 transform，不重新載入、不藏影片） */
@@ -138,7 +138,7 @@ const EASE = 'cubic-bezier(.22,.9,.25,1)';
 const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 const vidEl = () => document.querySelector('.vid');
 let flyUntil = 0; // 動畫進行中：先不重新對位影片（避免量到動畫中的位置）
-function anim(el, frames, ms, fill) { try { if (el && el.animate && !calm()) return el.animate(frames, { duration: ms, easing: EASE, fill: fill || 'none' }); } catch (e) { } return null; }
+/* 動畫進行中：背景流動圖先停、毛玻璃先關（iPhone 同時做模糊＋移動最容易卡），結束後恢復 */ let calmT = 0; function busy(ms) { const until = Date.now() + ms + 80; window.immCalmUntil = Math.max(window.immCalmUntil || 0, until); body.classList.add('u2fly'); clearTimeout(calmT); const end = () => { const left = (window.immCalmUntil || 0) - Date.now(); if (left > 5) calmT = setTimeout(end, left); else body.classList.remove('u2fly'); }; calmT = setTimeout(end, window.immCalmUntil - Date.now()); } function anim(el, frames, ms, fill) { try { if (el && el.animate && !calm()) { busy(ms); return el.animate(frames, { duration: ms, easing: EASE, fill: fill || 'none' }); } } catch (e) { } return null; }
 function flyTf(r0, r1) {
   return `translate(${r0.left - r1.left}px,${r0.top - r1.top}px) scale(${r0.width / r1.width},${r0.height / r1.height})`;
 }
@@ -199,7 +199,7 @@ function expandFromPip() {
     pipEl.classList.add('drag'); try { ctl.setPointerCapture(id); } catch (err) { }
   });
   ctl.addEventListener('pointermove', e => {
-    if (e.pointerId !== id) return;
+    if (e.pointerId !== id) return; busy(250);
     const dt = e.timeStamp - lt; if (dt > 0) vx = vx * .4 + (e.clientX - lx) / dt * .6; lx = e.clientX; lt = e.timeStamp;
     const want = ox + e.clientX - sx, maxX = innerWidth - pw() - 8;
     px = want; py = oy + e.clientY - sy; clampPip(false);
@@ -237,7 +237,7 @@ function swipeRight(el, go, skip) {
     const t = e.touches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     if (horiz === null && Math.abs(dx) + Math.abs(dy) > 10) horiz = Math.abs(dx) > Math.abs(dy) * 1.3;
     const now = Date.now(); if (now > lt) vx = vx * .4 + (t.clientX - lx) / (now - lt) * .6; lx = t.clientX; lt = now;
-    if (!horiz) return;
+    if (!horiz) return; busy(250);
     const m = moveEl(); if (!m) return;
     const d = Math.max(0, dx);
     m.style.transition = 'none';
@@ -366,9 +366,9 @@ function shouldDock() {
   if (yts === 2 || yts === 5) return false;
   return Date.now() - lastPlayAt < 4000 || yts === -1 && lastPlayAt > 0;
 }
-function place(slot) {
+let placed = ''; function place(slot) {
   const r = (slot || $u('u2slot')).getBoundingClientRect(), s = body.style;
-  s.setProperty('--u2x', r.left + 'px'); s.setProperty('--u2y', r.top + 'px');
+  const k = r.left + ',' + r.top + ',' + r.width + ',' + r.height; if (k === placed && s.getPropertyValue('--u2x')) return; placed = k; /* 位置沒變就不要重設（改 body 上的變數會讓整頁重新計算樣式，iPhone 上會卡） */ s.setProperty('--u2x', r.left + 'px'); s.setProperty('--u2y', r.top + 'px');
   s.setProperty('--u2w', r.width + 'px'); s.setProperty('--u2h', Math.max(200, r.height) + 'px');
 }
 function ytOk() {
@@ -411,6 +411,6 @@ function tick() {
 setInterval(tick, 150);
 addEventListener('resize', () => { if (pip) clampPip(true); if (!body.classList.contains('u2dock')) return; if (pipEl.classList.contains('v')) place($u('u2pslot')); else place(); });
 
-/* 啟動：回到上次看的頁面（同一個分頁工作階段內） */
+document.addEventListener('touchstart', () => { }, { passive: true }); /* iPhone 要有 touchstart 監聽，按鈕「按下去」的樣式才會馬上出現 */ /* 啟動：回到上次看的頁面（同一個分頁工作階段內） */
 setView(view);
 })();
